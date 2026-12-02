@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #f8f9fb;
+  --color-sidebar: #f2f4f7;
+  --color-surface: #ffffff;
+  --color-ink: #202633;
+  --color-muted: #737b89;
+  --color-line: #e6e9ef;
+  --color-accent: #4f5fd5;
+  --color-accent-soft: #edf0ff;
+  --color-control: #f3f4f6;
+  --color-hover: #e9ecf2;
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --shadow-composer: 0 8px 28px rgb(27 39 71 / 6%);
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-canvas: #171c26;
+  --color-sidebar: #141a24;
+  --color-surface: #202735;
+  --color-ink: #e7ebf3;
+  --color-muted: #a1adbf;
+  --color-line: #303a4b;
+  --color-accent: #5968d3;
+  --color-accent-soft: #283153;
+  --color-control: #1b2330;
+  --color-hover: #2a3444;
+  --shadow-composer: 0 10px 28px rgb(0 0 0 / 22%);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  min-width: 320px;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+textarea {
+  resize: none;
+}
