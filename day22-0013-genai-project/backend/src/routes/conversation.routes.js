@@ -1,0 +1,33 @@
+import { Router } from 'express';
+import {
+  createConversation,
+  deleteConversation,
+  getConversation,
+  getConversations,
+  updateConversation,
+} from '../controllers/conversation.controller.js';
+import { authenticate } from '../middleware/authenticate.js';
+import { requireTrustedOrigin } from '../middleware/require-trusted-origin.js';
+import {
+  validateConversationId,
+  validateConversationPagination,
+  validateCreateConversation,
+  validateUpdateConversation,
+} from '../middleware/validate-conversation.js';
+
+const router = Router();
+
+router.use(authenticate);
+router.get('/', validateConversationPagination, getConversations);
+router.post('/', requireTrustedOrigin, validateCreateConversation, createConversation);
+router.get('/:conversationId', validateConversationId, getConversation);
+router.patch(
+  '/:conversationId',
+  requireTrustedOrigin,
+  validateConversationId,
+  validateUpdateConversation,
+  updateConversation,
+);
+router.delete('/:conversationId', requireTrustedOrigin, validateConversationId, deleteConversation);
+
+export default router;

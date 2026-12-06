@@ -12,6 +12,9 @@ async function startServer() {
 }
 
 startServer().catch((error) => {
-  console.error('Failed to start Downboot API:', error);
+  console.error(
+    'Failed to start Downboot API:',
+    error instanceof Error ? error.name : 'Unknown error',
+  );
   process.exitCode = 1;
 });

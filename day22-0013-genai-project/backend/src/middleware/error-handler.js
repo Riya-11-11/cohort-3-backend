@@ -1,5 +1,3 @@
-import { NODE_ENV } from '../config/env.js';
-
 export function errorHandler(error, request, response, next) {
   if (response.headersSent) {
     return next(error);
@@ -11,12 +9,13 @@ export function errorHandler(error, request, response, next) {
       ? errorStatusCode
       : 500;
   const message =
-    statusCode >= 500 && NODE_ENV === 'production'
-      ? 'Internal server error'
-      : error.message || 'Internal server error';
+    statusCode >= 500 ? 'Internal server error' : error.message || 'Internal server error';
 
   if (statusCode >= 500) {
-    console.error(error);
+    console.error('Request failed:', {
+      statusCode,
+      errorName: error.name || 'Error',
+    });
   }
 
   response.status(statusCode).json({
