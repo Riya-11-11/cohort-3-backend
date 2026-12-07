@@ -1,4 +1,5 @@
 import Conversation from '../models/conversation.model.js';
+import Message from '../models/message.model.js';
 
 function notFoundError() {
   const error = new Error('Conversation not found.');
@@ -51,4 +52,5 @@ export async function deleteConversation(userId, conversationId) {
   if (result.deletedCount === 0) {
     throw notFoundError();
   }
+  await Message.deleteMany({ conversation: conversationId });
 }

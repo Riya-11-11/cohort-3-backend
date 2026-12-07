@@ -92,9 +92,51 @@ Returns `200` with `{ "success": true, "conversation": { ... } }`. Invalid IDs o
 
 ### `DELETE /api/conversations/:conversationId`
 
-Deletes only a conversation owned by the authenticated user. Returns `200` with `{ "success": true, "message": "Conversation deleted successfully." }`. Invalid IDs return `400`; missing or non-owned conversations return `404`.
+Deletes only a conversation owned by the authenticated user and its messages. Returns `200` with `{ "success": true, "message": "Conversation deleted successfully." }`. Invalid IDs return `400`; missing or non-owned conversations return `404`.
 
-Unauthenticated requests return `401`. Invalid pagination parameters return `400`. Errors use `{ "success": false, "message": "..." }`.
+Unauthenticated conversation requests return `401`; invalid pagination parameters return `400`. Errors use `{ "success": false, "message": "..." }`.
+
+## Message API
+
+Message endpoints are nested under `/api/conversations/:conversationId` and require the authenticated `downboot_token` cookie. Creating a message also requires an `Origin` header exactly matching `FRONTEND_ORIGIN`. Message content is trimmed and must contain 1–10,000 characters. Clients may create only user messages; the server assigns the role and authenticated user.
+
+### `POST /api/conversations/:conversationId/messages`
+
+Creates a user message in a conversation owned by the authenticated user.
+
+```json
+{ "content": "What is the difference between HTTP and HTTPS?" }
+```
+
+Returns `201` with:
+
+```json
+{
+  "success": true,
+  "message": {
+    "_id": "507f1f77bcf86cd799439014",
+    "conversation": "507f1f77bcf86cd799439013",
+    "user": "507f1f77bcf86cd799439011",
+    "role": "user",
+    "content": "What is the difference between HTTP and HTTPS?",
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  }
+}
+```
+
+The conversation activity timestamp is updated after message creation, so the conversation appears among recently active conversations.
+
+### `GET /api/conversations/:conversationId/messages`
+
+Returns messages for an owned conversation in chronological order. `page` defaults to `1`; `limit` defaults to `20` and must be between `1` and `50`.
+
+```text
+GET /api/conversations/507f1f77bcf86cd799439013/messages?page=1&limit=20
+```
+
+Returns `200` with `{ "success": true, "messages": [...], "pagination": { "page": 1, "limit": 20, "total": 1, "totalPages": 1 } }`.
+
+Unauthenticated requests return `401`; missing or non-owned conversations return `404`; invalid conversation IDs, content, or pagination return `400`. Untrusted or missing origins on message creation return `403`. Errors use `{ "success": false, "message": "..." }`.
 
 ## Development
 

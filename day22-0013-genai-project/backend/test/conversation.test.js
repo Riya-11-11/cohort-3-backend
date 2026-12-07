@@ -11,11 +11,13 @@ process.env.FRONTEND_ORIGIN = 'http://localhost:5173';
 const [
   { createApp },
   { default: Conversation },
+  { default: Message },
   { default: User },
   { createAuthToken },
 ] = await Promise.all([
   import('../src/app/app.js'),
   import('../src/models/conversation.model.js'),
+  import('../src/models/message.model.js'),
   import('../src/models/user.model.js'),
   import('../src/services/auth.service.js'),
 ]);
@@ -205,9 +207,14 @@ test('mocked update scopes ownership, validates updates, and returns the renamed
 
 test('mocked deletion removes only a conversation owned by the authenticated user', async () => {
   const originalDeleteOne = Conversation.deleteOne;
+  const originalDeleteMany = Message.deleteMany;
   Conversation.deleteOne = async (filter) => {
     assert.deepEqual(filter, { _id: conversationId, user: userId });
     return { deletedCount: 1 };
+  };
+  Message.deleteMany = async (filter) => {
+    assert.deepEqual(filter, { conversation: conversationId });
+    return { deletedCount: 2 };
   };
 
   try {
@@ -223,6 +230,7 @@ test('mocked deletion removes only a conversation owned by the authenticated use
     });
   } finally {
     Conversation.deleteOne = originalDeleteOne;
+    Message.deleteMany = originalDeleteMany;
   }
 });
 
@@ -291,6 +299,7 @@ test('conversation lookups and updates return 404 for conversations owned by ano
   const originalFindOne = Conversation.findOne;
   const originalFindOneAndUpdate = Conversation.findOneAndUpdate;
   const originalDeleteOne = Conversation.deleteOne;
+  const originalDeleteMany = Message.deleteMany;
   Conversation.findOne = async (filter) => {
     assert.deepEqual(filter, { _id: conversationId, user: userId });
     return null;
@@ -302,6 +311,9 @@ test('conversation lookups and updates return 404 for conversations owned by ano
   Conversation.deleteOne = async (filter) => {
     assert.deepEqual(filter, { _id: conversationId, user: userId });
     return { deletedCount: 0 };
+  };
+  Message.deleteMany = () => {
+    throw new Error('Messages must not be deleted for a non-owned conversation.');
   };
 
   try {
@@ -325,6 +337,7 @@ test('conversation lookups and updates return 404 for conversations owned by ano
     Conversation.findOne = originalFindOne;
     Conversation.findOneAndUpdate = originalFindOneAndUpdate;
     Conversation.deleteOne = originalDeleteOne;
+    Message.deleteMany = originalDeleteMany;
   }
 });
 

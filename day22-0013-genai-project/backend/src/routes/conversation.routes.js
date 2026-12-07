@@ -6,8 +6,13 @@ import {
   getConversations,
   updateConversation,
 } from '../controllers/conversation.controller.js';
+import { createMessage, getMessages } from '../controllers/message.controller.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { requireTrustedOrigin } from '../middleware/require-trusted-origin.js';
+import {
+  validateCreateMessage,
+  validateMessagePagination,
+} from '../middleware/validate-message.js';
 import {
   validateConversationId,
   validateConversationPagination,
@@ -20,6 +25,19 @@ const router = Router();
 router.use(authenticate);
 router.get('/', validateConversationPagination, getConversations);
 router.post('/', requireTrustedOrigin, validateCreateConversation, createConversation);
+router.post(
+  '/:conversationId/messages',
+  requireTrustedOrigin,
+  validateConversationId,
+  validateCreateMessage,
+  createMessage,
+);
+router.get(
+  '/:conversationId/messages',
+  validateConversationId,
+  validateMessagePagination,
+  getMessages,
+);
 router.get('/:conversationId', validateConversationId, getConversation);
 router.patch(
   '/:conversationId',
