@@ -1,3 +1,6 @@
 node_modules/
 .env
 npm-debug.log*
+controller.notes.txt
+notes.txt
+middleware.notes.txt

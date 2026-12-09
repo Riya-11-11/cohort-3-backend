@@ -148,7 +148,10 @@ test('registration starts a cookie session and returns only the public user', as
   try {
     const response = await fetch(`${baseUrl}/api/auth/register`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        origin: 'http://localhost:5173',
+      },
       body: JSON.stringify({
         name: 'Ada Lovelace',
         email: 'ada@example.com',
@@ -190,7 +193,10 @@ test('login accepts valid credentials and rejects invalid credentials without re
   try {
     const loginResponse = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        origin: 'http://localhost:5173',
+      },
       body: JSON.stringify({ email: 'ADA@EXAMPLE.COM', password: 'a-strong-password' }),
     });
     const loginBody = await loginResponse.json();
@@ -202,7 +208,10 @@ test('login accepts valid credentials and rejects invalid credentials without re
 
     const invalidResponse = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        origin: 'http://localhost:5173',
+      },
       body: JSON.stringify({ email: 'ada@example.com', password: 'wrong-password' }),
     });
 
@@ -214,6 +223,29 @@ test('login accepts valid credentials and rejects invalid credentials without re
   } finally {
     User.findOne = originalFindOne;
   }
+});
+
+test('registration and login reject missing or untrusted origins', async () => {
+  const registrationResponse = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Ada Lovelace',
+      email: 'ada@example.com',
+      password: 'a-strong-password',
+    }),
+  });
+  const loginResponse = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      origin: 'https://attacker.example',
+    },
+    body: JSON.stringify({ email: 'ada@example.com', password: 'a-strong-password' }),
+  });
+
+  assert.equal(registrationResponse.status, 403);
+  assert.equal(loginResponse.status, 403);
 });
 
 test('logout clears the HttpOnly authentication cookie', async () => {

@@ -1,7 +1,7 @@
 import Icon from '../../../shared/components/Icon.jsx'
 import IconButton from '../../../shared/components/IconButton.jsx'
 
-function ChatHeader({ onMenuClick, onToggleTheme, theme }) {
+function ChatHeader({ onMenuClick, onToggleTheme, onLogout, isLoggingOut, theme }) {
   return (
     <header className="flex h-[68px] shrink-0 items-center justify-between border-b border-line bg-canvas/90 px-4 sm:px-6">
       <div className="flex min-w-0 items-center gap-2.5">
@@ -20,6 +20,14 @@ function ChatHeader({ onMenuClick, onToggleTheme, theme }) {
       </div>
 
       <div className="ml-3 flex shrink-0 items-center gap-1.5">
+        <button
+          className="rounded-xl px-3 py-2 text-xs font-medium text-muted transition hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          disabled={isLoggingOut}
+          onClick={onLogout}
+          type="button"
+        >
+          {isLoggingOut ? 'Signing out…' : 'Sign out'}
+        </button>
         <button
           aria-label="Selected model: Balanced"
           className="inline-flex h-9 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-xs font-medium text-ink shadow-sm transition hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:text-sm"

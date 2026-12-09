@@ -1,16 +1,17 @@
-# React + Vite
+# Downboot AI frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The React frontend communicates with the Express backend through the `/api` proxy configured in Vite. Start the backend with its environment configured and MongoDB running, then run `npm run dev` from this directory.
 
-Currently, two official plugins are available:
+## Authentication
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Registration and login use `POST /api/auth/register` and `POST /api/auth/login`. The backend sets the `downboot_token` HttpOnly cookie and returns a public user object; the frontend never reads or stores the JWT. On application startup, the frontend calls `GET /api/auth/me` to restore the current session. Logout calls `POST /api/auth/logout`.
 
-## React Compiler
+The Axios client sends credentialed requests. Browser POST requests must include an `Origin` matching the backend's `FRONTEND_ORIGIN` setting. Missing or expired sessions receive `401` from the backend and are treated as unauthenticated; other session-check failures keep protected pages blocked and offer a retry.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The chat shell is protected by authentication. Conversation and message screens are not yet connected to their backend APIs.
 
-## Expanding the Oxlint configuration
+## Development checks
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- `npm run test` runs the frontend authentication integration tests.
+- `npm run lint` runs Oxlint.
+- `npm run build` creates the production frontend bundle.

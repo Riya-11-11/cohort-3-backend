@@ -5,11 +5,14 @@ import { Provider } from 'react-redux'
 import { RouterProvider } from 'react-router-dom'
 import { router } from './app/router.jsx'
 import { store } from './app/store.js'
+import AuthInitializer from './features/auth/ui/AuthInitializer.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <Provider store={store}>
-      <RouterProvider router={router} />
+      <AuthInitializer>
+        <RouterProvider router={router} />
+      </AuthInitializer>
     </Provider>
   </StrictMode>,
 )

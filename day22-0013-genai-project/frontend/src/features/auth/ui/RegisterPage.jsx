@@ -1,17 +1,56 @@
-import { Link } from 'react-router-dom'
+import { useDispatch, useSelector } from 'react-redux'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { register } from '../authSlice.js'
 import AuthLayout from './AuthLayout.jsx'
 import Button from './components/Button.jsx'
 import Input from './components/Input.jsx'
 import PasswordInput from './components/PasswordInput.jsx'
 
 function RegisterPage() {
+  const dispatch = useDispatch()
+  const navigate = useNavigate()
+  const isLoading = useSelector((state) => state.auth.requestStatus === 'pending')
+  const error = useSelector((state) => state.auth.error)
+  const [formError, setFormError] = useState(null)
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    if (isLoading) {
+      return
+    }
+
+    const formData = new FormData(event.currentTarget)
+    if (formData.get('password') !== formData.get('confirm-password')) {
+      setFormError('Passwords do not match.')
+      return
+    }
+
+    setFormError(null)
+    const result = await dispatch(
+      register({
+        name: formData.get('name'),
+        email: formData.get('email'),
+        password: formData.get('password'),
+      }),
+    )
+
+    if (register.fulfilled.match(result)) {
+      navigate('/', { replace: true })
+    }
+  }
+
   return (
     <AuthLayout
       description="Create an account to make space for your next idea."
       eyebrow="Get started"
       title="Create your account"
     >
-      <form className="space-y-5" onSubmit={(event) => event.preventDefault()}>
+      <form
+        aria-busy={isLoading}
+        className="space-y-5"
+        onSubmit={handleSubmit}
+      >
         <Input
           autoComplete="name"
           id="register-name"
@@ -43,7 +82,14 @@ function RegisterPage() {
           name="confirm-password"
           required
         />
-        <Button className="mt-1">Create account</Button>
+        {(formError || error) && (
+          <p className="text-sm text-red-600" role="alert">
+            {formError || error}
+          </p>
+        )}
+        <Button className="mt-1" disabled={isLoading}>
+          {isLoading ? 'Creating account…' : 'Create account'}
+        </Button>
       </form>
       <p className="mt-5 text-center text-sm text-muted">
         Already have an account?{' '}

@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { useNavigate } from 'react-router-dom'
+import { logout } from './features/auth/authSlice.js'
 import ChatComposer from './features/chat/ui/ChatComposer.jsx'
 import ChatHeader from './features/chat/ui/ChatHeader.jsx'
 import MessageList from './features/chat/ui/MessageList.jsx'
@@ -8,9 +11,17 @@ import useTheme from './shared/hooks/useTheme.js'
 function App() {
   const [isSidebarOpen, setSidebarOpen] = useState(false)
   const { theme, toggleTheme } = useTheme()
+  const dispatch = useDispatch()
+  const navigate = useNavigate()
+  const isLoggingOut = useSelector((state) => state.auth.requestStatus === 'pending')
 
   function closeSidebar() {
     setSidebarOpen(false)
+  }
+
+  async function handleLogout() {
+    await dispatch(logout())
+    navigate('/login', { replace: true })
   }
 
   return (
@@ -27,7 +38,9 @@ function App() {
       <main className="flex min-w-0 flex-1 flex-col">
         <ChatHeader
           onMenuClick={() => setSidebarOpen(true)}
+          onLogout={handleLogout}
           onToggleTheme={toggleTheme}
+          isLoggingOut={isLoggingOut}
           theme={theme}
         />
         <MessageList />

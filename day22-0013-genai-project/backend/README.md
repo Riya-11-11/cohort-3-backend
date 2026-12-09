@@ -51,7 +51,7 @@ Authentication routes are limited to 10 requests per IP in a 15-minute window. P
 
 ## Conversation API
 
-All conversation endpoints are prefixed with `/api/conversations` and require the authenticated `downboot_token` cookie. State-changing conversation requests and `POST /api/auth/logout` must include an `Origin` header exactly matching `FRONTEND_ORIGIN`; missing or untrusted origins receive `403`. This origin check is CSRF protection in addition to CORS, not a replacement for it.
+All conversation endpoints are prefixed with `/api/conversations` and require the authenticated `downboot_token` cookie. Registration, login, logout, and state-changing conversation requests must include an `Origin` header exactly matching `FRONTEND_ORIGIN`; missing or untrusted origins receive `403`. This origin check is CSRF protection in addition to CORS, not a replacement for it.
 
 Conversation objects contain `_id`, `user`, `title`, `createdAt`, and `updatedAt`. Titles are trimmed and must contain 1–120 characters.
 

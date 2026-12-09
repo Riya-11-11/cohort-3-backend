@@ -12,17 +12,23 @@ import healthRoutes from '../routes/health.routes.js';
 export function createApp() {
   const app = express();
 
-  app.disable('x-powered-by');
-  app.use(helmet());
-  app.use(cors({ origin: FRONTEND_ORIGIN, credentials: true }));
-  app.use(express.json({ limit: '1mb' }));
-  app.use(cookieParser());
+  //Security-related middleware
+  app.disable('x-powered-by'); // Disable the 'X-Powered-By' header for security reasons
+  app.use(helmet()); // Use Helmet to set various HTTP headers for security
+  app.use(cors({ origin: FRONTEND_ORIGIN, credentials: true })); // Enable CORS for the specified frontend origin and allow credentials
+  
+  // Middleware for parsing JSON and cookies
+  app.use(express.json({ limit: '1mb' })); // Limit the size of incoming JSON payloads to 1MB
+  app.use(cookieParser()); // Parse cookies attached to the request
 
+  // Routes
   app.use('/api/auth', authRoutes);
   app.use('/api/conversations', conversationRoutes);
   app.use('/api/health', healthRoutes);
-  app.use(notFound);
-  app.use(errorHandler);
+
+  // Error handling middleware
+  app.use(notFound); // Handle 404 errors
+  app.use(errorHandler); // Handle other errors
 
   return app;
 }
