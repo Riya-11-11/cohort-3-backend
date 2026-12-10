@@ -9,7 +9,7 @@ import {
 export async function createConversation(request, response) {
   const conversation = await createConversationRecord(
     request.user.id,
-    request.validatedConversation,
+    request.validatedConversation, //here we are passing the validated conversation data from the request to the service layer to create a new conversation record in the database
   );
   response.status(201).json({ success: true, conversation });
 }
