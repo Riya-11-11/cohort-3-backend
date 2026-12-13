@@ -5,7 +5,7 @@ import {
 
 export async function createMessage(request, response) {
   const message = await createMessageRecord(
-    request.user.id,
+    request.user.id, // User ID comes from authentication
     request.params.conversationId,
     request.validatedMessage.content,
   );

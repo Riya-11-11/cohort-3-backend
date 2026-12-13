@@ -25,17 +25,17 @@ function App() {
   }
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-canvas text-ink">
+    <div className="chat-app flex h-dvh overflow-hidden bg-marketing-bg text-marketing-ink">
       {isSidebarOpen && (
         <button
           aria-label="Close conversations menu"
-          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
+          className="fixed inset-0 z-30 bg-slate-950/55 backdrop-blur-sm lg:hidden"
           onClick={closeSidebar}
           type="button"
         />
       )}
       <ConversationSidebar isOpen={isSidebarOpen} onClose={closeSidebar} />
-      <main className="flex min-w-0 flex-1 flex-col">
+      <main className="chat-workspace flex min-w-0 flex-1 flex-col">
         <ChatHeader
           onMenuClick={() => setSidebarOpen(true)}
           onLogout={handleLogout}

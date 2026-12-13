@@ -1,0 +1,541 @@
+import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
+import {
+  createMessage as createMessageRecord,
+  createConversation as createConversationRecord,
+  deleteConversation as deleteConversationRecord,
+  getConversation,
+  getConversations,
+  getMessages,
+  updateConversation as updateConversationRecord,
+} from './conversationsApi.js'
+import {
+  clearStoredConversationId,
+  getStoredConversationId,
+  setStoredConversationId,
+} from './conversationSelectionStorage.js'
+
+//Redux = Central place to manage and access shared application data.
+function getErrorMessage(error, fallback) {
+  const message = error?.response?.data?.message
+  return typeof message === 'string' ? message : fallback
+}
+
+async function getAllMessages(conversationId) {
+  const limit = 50
+  const firstPage = await getMessages(conversationId, { page: 1, limit })
+  const messages = [...firstPage.messages]
+
+  for (let page = 2; page <= firstPage.pagination.totalPages; page += 1) {
+    const result = await getMessages(conversationId, { page, limit })
+    messages.push(...result.messages)
+  }
+
+  return messages
+}
+
+export const fetchConversations = createAsyncThunk(
+  'conversations/fetchConversations',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await getConversations()
+      return response.conversations
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, 'Unable to load conversations. Please try again.'),
+      )
+    }
+  },
+  {
+    condition: (_, { getState }) => getState().conversations.status !== 'loading',
+  },
+)
+
+export const selectConversation = createAsyncThunk(
+  'conversations/selectConversation',
+  async (conversationId, { getState, rejectWithValue, requestId }) => {
+    try {
+      const [conversation, messages] = await Promise.all([
+        getConversation(conversationId),
+        getAllMessages(conversationId),
+      ])
+
+      const state = getState()
+      if (state.conversations.selectionRequestId === requestId) {
+        const userId = state.auth.user?.id
+        if (messages.length > 0) {
+          setStoredConversationId(userId, conversationId)
+        } else {
+          clearStoredConversationId(userId)
+        }
+      }
+
+      return { conversation, messages }
+    } catch (error) {
+      const state = getState()
+      if (
+        state.conversations.selectionRequestId === requestId &&
+        [403, 404].includes(error?.response?.status)
+      ) {
+        clearStoredConversationId(state.auth.user?.id, conversationId)
+      }
+      return rejectWithValue({
+        status: error?.response?.status,
+        message: getErrorMessage(error, 'Unable to load this conversation. Please try again.'),
+      })
+    }
+  },
+  {
+    condition: (conversationId, { getState }) => {
+      const state = getState()
+      if (
+        state.auth.sessionStatus !== 'authenticated' ||
+        state.auth.requestStatus === 'pending'
+      ) {
+        return false
+      }
+
+      const { selectedConversationId, selectedStatus } = state.conversations
+      return !(
+        conversationId === selectedConversationId &&
+        ['loading', 'succeeded'].includes(selectedStatus)
+      )
+    },
+  },
+)
+
+export const restoreSelectedConversation = createAsyncThunk(
+  'conversations/restoreSelectedConversation',
+  async (userId, { dispatch, getState }) => {
+    const conversationId = getStoredConversationId(userId)
+    if (!conversationId) {
+      return null
+    }
+
+    const { conversations } = getState().conversations
+    if (!conversations.some((conversation) => conversation._id === conversationId)) {
+      clearStoredConversationId(userId, conversationId)
+      return null
+    }
+
+    const result = await dispatch(selectConversation(conversationId))
+    if (selectConversation.fulfilled.match(result)) {
+      if (result.payload.messages.length === 0) {
+        dispatch(clearConversationSelection(conversationId))
+        return null
+      }
+      return conversationId
+    }
+
+    if (result.meta.condition) {
+      return null
+    }
+    if ([403, 404].includes(result.payload?.status)) {
+      clearStoredConversationId(userId, conversationId)
+      dispatch(clearConversationSelection(conversationId))
+    }
+    return null
+  },
+  {
+    condition: (userId, { getState }) => {
+      const state = getState()
+      return (
+        state.auth.sessionStatus === 'authenticated' &&
+        state.auth.requestStatus !== 'pending' &&
+        state.auth.user?.id === userId &&
+        state.conversations.status === 'succeeded' &&
+        state.conversations.restorationStatus !== 'loading' &&
+        state.conversations.restorationUserId !== userId &&
+        !state.conversations.selectedConversationId &&
+        !state.conversations.isDraftConversation
+      )
+    },
+  },
+)
+
+export const deleteConversation = createAsyncThunk(
+  'conversations/deleteConversation',
+  async (conversationId, { getState, rejectWithValue }) => {
+    try {
+      await deleteConversationRecord(conversationId)
+      const state = getState()
+      if (state.conversations.selectedConversationId === conversationId) {
+        clearStoredConversationId(state.auth.user?.id, conversationId)
+      }
+      return conversationId
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, 'Unable to delete this conversation. Please try again.'),
+      )
+    }
+  },
+  {
+    condition: (conversationId, { getState }) => {
+      const storeState = getState()
+      const state = storeState.conversations
+      return (
+        storeState.auth.sessionStatus === 'authenticated' &&
+        storeState.auth.requestStatus !== 'pending' &&
+        state.deletingConversationId === null &&
+        state.renamingConversationId === null &&
+        state.messageRequests[conversationId]?.status !== 'loading'
+      )
+    },
+  },
+)
+
+export const renameConversation = createAsyncThunk(
+  'conversations/renameConversation',
+  async ({ conversationId, title }, { rejectWithValue }) => {
+    try {
+      return await updateConversationRecord(conversationId, { title })
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, 'Unable to rename this conversation. Please try again.'),
+      )
+    }
+  },
+  {
+    condition: ({ conversationId }, { getState }) => {
+      const state = getState()
+      return (
+        state.auth.sessionStatus === 'authenticated' &&
+        state.auth.requestStatus !== 'pending' &&
+        state.conversations.renamingConversationId === null &&
+        state.conversations.deletingConversationId === null &&
+        state.conversations.messageRequests[conversationId]?.status !== 'loading'
+      )
+    },
+  },
+)
+
+export const sendMessage = createAsyncThunk(
+  'conversations/sendMessage',
+  async ({ conversationId, draftVersion, content }, { getState, rejectWithValue }) => {
+    let conversation
+    try {
+      let message
+      if (conversationId) {
+        message = await createMessageRecord(conversationId, content)
+      } else {
+        conversation = await createConversationRecord()
+        try {
+          message = await createMessageRecord(conversation._id, content)
+        } catch (error) {
+          try {
+            await deleteConversationRecord(conversation._id)
+          } catch (cleanupError) {
+            return rejectWithValue(
+              `${getErrorMessage(error, 'Unable to save your message. Please try again.')} ` +
+                `The empty conversation could not be removed: ${getErrorMessage(
+                  cleanupError,
+                  'please try again later.',
+                )}`,
+            )
+          }
+          return rejectWithValue(
+            getErrorMessage(error, 'Unable to save your message. Please try again.'),
+          )
+        }
+      }
+
+      const state = getState()
+      const isCurrentTarget = conversationId
+        ? state.conversations.selectedConversationId === conversationId
+        : state.conversations.isDraftConversation &&
+          state.conversations.draftConversationVersion === draftVersion
+      const committedConversationId = conversationId || conversation._id
+      if (isCurrentTarget) {
+        setStoredConversationId(state.auth.user?.id, committedConversationId)
+      }
+
+      return {
+        conversationId: committedConversationId,
+        conversation,
+        message,
+        isNewConversation: !conversationId,
+        wasCurrentTarget: isCurrentTarget,
+      }
+    } catch (error) {
+      return rejectWithValue(
+        getErrorMessage(error, 'Unable to send your message. Please try again.'),
+      )
+    }
+  },
+  {
+    condition: ({ conversationId, draftVersion }, { getState }) => {
+      const storeState = getState()
+      const state = storeState.conversations
+      if (
+        storeState.auth.sessionStatus !== 'authenticated' ||
+        storeState.auth.requestStatus === 'pending'
+      ) {
+        return false
+      }
+      if (conversationId) {
+        return (
+          state.selectedConversationId === conversationId &&
+          state.selectedStatus === 'succeeded' &&
+          state.messageRequests[conversationId]?.status !== 'loading'
+        )
+      }
+      return (
+        state.isDraftConversation &&
+        state.draftConversationVersion === draftVersion &&
+        state.draftMessageRequest.status !== 'loading'
+      )
+    },
+  },
+)
+
+const initialState = {
+  conversations: [],
+  status: 'idle',
+  error: null,
+  selectedConversation: null,
+  selectedConversationId: null,
+  selectedStatus: 'idle',
+  selectedError: null,
+  selectionRequestId: null,
+  messages: [],
+  messageRequests: {},
+  deletingConversationId: null,
+  deleteError: null,
+  renamingConversationId: null,
+  renameErrors: {},
+  isDraftConversation: false,
+  draftConversationVersion: 0,
+  draftMessageRequest: { status: 'idle', error: null },
+  restorationStatus: 'idle',
+  restorationUserId: null,
+}
+
+const conversationsSlice = createSlice({
+  name: 'conversations',
+  initialState,
+  reducers: {
+    startNewConversation(state) {
+      state.isDraftConversation = true
+      state.draftConversationVersion += 1
+      state.draftMessageRequest = { status: 'idle', error: null }
+      state.selectedConversation = null
+      state.selectedConversationId = null
+      state.selectedStatus = 'succeeded'
+      state.selectedError = null
+      state.selectionRequestId = null
+      state.messages = []
+    },
+    clearConversationSelection(state, action) {
+      if (state.isDraftConversation) {
+        return
+      }
+      if (
+        action.payload &&
+        state.selectedConversationId !== action.payload
+      ) {
+        return
+      }
+      state.selectedConversation = null
+      state.selectedConversationId = null
+      state.selectedStatus = 'idle'
+      state.selectedError = null
+      state.selectionRequestId = null
+      state.messages = []
+    },
+  },
+  extraReducers(builder) {
+    builder
+      .addCase(fetchConversations.pending, (state) => {
+        state.conversations = []
+        state.status = 'loading'
+        state.error = null
+      })
+      .addCase(fetchConversations.fulfilled, (state, action) => {
+        state.conversations = action.payload
+        state.status = 'succeeded'
+      })
+      .addCase(fetchConversations.rejected, (state, action) => {
+        state.status = 'failed'
+        state.error = action.payload || 'Unable to load conversations. Please try again.'
+      })
+      .addCase(selectConversation.pending, (state, action) => {
+        state.selectedConversationId = action.meta.arg
+        state.selectedConversation =
+          state.conversations.find((item) => item._id === action.meta.arg) || null
+        state.isDraftConversation = false
+        state.selectedStatus = 'loading'
+        state.selectedError = null
+        state.selectionRequestId = action.meta.requestId
+        state.messages = []
+      })
+      .addCase(selectConversation.fulfilled, (state, action) => {
+        if (state.selectionRequestId !== action.meta.requestId) {
+          return
+        }
+        state.selectedConversation = action.payload.conversation
+        state.selectedStatus = 'succeeded'
+        state.selectedError = null
+        state.selectionRequestId = null
+        state.messages = action.payload.messages
+      })
+      .addCase(selectConversation.rejected, (state, action) => {
+        if (state.selectionRequestId !== action.meta.requestId) {
+          return
+        }
+        state.selectedStatus = 'failed'
+        state.selectedError =
+          action.payload?.message || 'Unable to load this conversation. Please try again.'
+        state.selectionRequestId = null
+      })
+      .addCase(restoreSelectedConversation.pending, (state, action) => {
+        state.restorationStatus = 'loading'
+        state.restorationUserId = action.meta.arg
+      })
+      .addCase(restoreSelectedConversation.fulfilled, (state) => {
+        state.restorationStatus = 'succeeded'
+      })
+      .addCase(restoreSelectedConversation.rejected, (state) => {
+        state.restorationStatus = 'failed'
+      })
+      .addCase(deleteConversation.pending, (state, action) => {
+        state.deletingConversationId = action.meta.arg
+        state.deleteError = null
+      })
+      .addCase(deleteConversation.fulfilled, (state, action) => {
+        const conversationId = action.payload
+        state.conversations = state.conversations.filter(
+          (item) => item._id !== conversationId,
+        )
+        state.deletingConversationId = null
+        state.deleteError = null
+        if (state.selectedConversationId === conversationId) {
+          state.selectedConversation = null
+          state.selectedConversationId = null
+          state.isDraftConversation = false
+          state.selectedStatus = 'idle'
+          state.selectedError = null
+          state.selectionRequestId = null
+          state.messages = []
+        }
+        delete state.messageRequests[conversationId]
+      })
+      .addCase(deleteConversation.rejected, (state, action) => {
+        state.deletingConversationId = null
+        state.deleteError =
+          action.payload || 'Unable to delete this conversation. Please try again.'
+      })
+      .addCase(renameConversation.pending, (state, action) => {
+        state.renamingConversationId = action.meta.arg.conversationId
+        delete state.renameErrors[action.meta.arg.conversationId]
+      })
+      .addCase(renameConversation.fulfilled, (state, action) => {
+        const conversation = action.payload
+        state.conversations = state.conversations.map((item) =>
+          item._id === conversation._id ? conversation : item,
+        )
+        if (state.selectedConversationId === conversation._id) {
+          state.selectedConversation = conversation
+        }
+        state.renamingConversationId = null
+      })
+      .addCase(renameConversation.rejected, (state, action) => {
+        const conversationId = action.meta.arg.conversationId
+        state.renamingConversationId = null
+        state.renameErrors[conversationId] =
+          action.payload || 'Unable to rename this conversation. Please try again.'
+      })
+      .addCase(sendMessage.pending, (state, action) => {
+        const { conversationId } = action.meta.arg
+        if (conversationId) {
+          state.messageRequests[conversationId] = { status: 'loading', error: null }
+        } else {
+          state.draftMessageRequest = { status: 'loading', error: null }
+        }
+      })
+      .addCase(sendMessage.fulfilled, (state, action) => {
+        const {
+          conversationId,
+          conversation,
+          isNewConversation,
+          message,
+          wasCurrentTarget,
+        } = action.payload
+
+        if (isNewConversation) {
+          const committedConversation = {
+            ...conversation,
+            ...(message.createdAt ? { updatedAt: message.createdAt } : {}),
+          }
+          state.conversations = [
+            committedConversation,
+            ...state.conversations.filter((item) => item._id !== conversationId),
+          ]
+          state.conversations.sort(
+            (first, second) => Date.parse(second.updatedAt) - Date.parse(first.updatedAt),
+          )
+          state.status = 'succeeded'
+          state.error = null
+          state.messageRequests[conversationId] = { status: 'succeeded', error: null }
+          state.draftMessageRequest = { status: 'succeeded', error: null }
+          if (
+            wasCurrentTarget &&
+            state.isDraftConversation &&
+            state.draftConversationVersion === action.meta.arg.draftVersion
+          ) {
+            state.isDraftConversation = false
+            state.selectedConversation = committedConversation
+            state.selectedConversationId = conversationId
+            state.selectedStatus = 'succeeded'
+            state.selectedError = null
+            state.selectionRequestId = null
+            state.messages = [message]
+          }
+          return
+        }
+
+        if (!state.conversations.some((item) => item._id === conversationId)) {
+          return
+        }
+        state.messageRequests[conversationId] = { status: 'succeeded', error: null }
+
+        if (state.selectedConversationId === conversationId) {
+          if (!state.messages.some((item) => item._id === message._id)) {
+            state.messages.push(message)
+          }
+        }
+
+        const existingConversation = state.conversations.find(
+          (item) => item._id === conversationId,
+        )
+        if (existingConversation && message.createdAt) {
+          existingConversation.updatedAt = message.createdAt
+          state.conversations.sort(
+            (first, second) => Date.parse(second.updatedAt) - Date.parse(first.updatedAt),
+          )
+        }
+      })
+      .addCase(sendMessage.rejected, (state, action) => {
+        const conversationId = action.meta.arg.conversationId
+        if (!conversationId) {
+          state.draftMessageRequest = {
+            status: 'failed',
+            error: action.payload || 'Unable to send your message. Please try again.',
+          }
+          return
+        }
+        if (!state.conversations.some((item) => item._id === conversationId)) {
+          return
+        }
+        state.messageRequests[conversationId] = {
+          status: 'failed',
+          error: action.payload || 'Unable to send your message. Please try again.',
+        }
+      })
+      .addCase('auth/logout/fulfilled', () => initialState)
+      .addCase('auth/logout/rejected', () => initialState)
+  },
+})
+
+export const { clearConversationSelection, startNewConversation } =
+  conversationsSlice.actions
+
+export default conversationsSlice.reducer

@@ -27,7 +27,7 @@ function LoginPage() {
     )
 
     if (login.fulfilled.match(result)) {
-      navigate('/', { replace: true })
+      navigate('/app', { replace: true })
     }
   }
 
@@ -59,7 +59,7 @@ function LoginPage() {
           required
         />
         {error && (
-          <p className="text-sm text-red-600" role="alert">
+          <p className="rounded-xl border border-auth-error/25 bg-auth-error/10 px-3.5 py-3 text-sm text-auth-error" role="alert">
             {error}
           </p>
         )}
@@ -67,9 +67,9 @@ function LoginPage() {
           {isLoading ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>
-      <p className="mt-6 text-center text-sm text-muted">
+      <p className="mt-6 border-t border-marketing-line pt-5 text-center text-sm text-marketing-muted">
         New to Downboot?{' '}
-        <Link className="font-semibold text-accent hover:underline" to="/register">
+        <Link className="font-semibold text-auth-link hover:underline" to="/register">
           Create an account
         </Link>
       </p>

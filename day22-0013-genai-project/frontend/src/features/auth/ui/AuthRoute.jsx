@@ -15,7 +15,7 @@ function AuthRoute({ children, requireAuthentication }) {
     return <Navigate replace to="/login" />
   }
   if (!requireAuthentication && sessionStatus === 'authenticated') {
-    return <Navigate replace to="/" />
+    return <Navigate replace to="/app" />
   }
 
   return children

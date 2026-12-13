@@ -268,3 +268,39 @@ test('not-found responses do not reflect query-string secrets', async () => {
   assert.equal(body.message, 'Route not found.');
   assert.equal(JSON.stringify(body).includes('do-not-reflect'), false);
 });
+
+test('session checks do not use the auth mutation rate limit and mutation limits return JSON', async () => {
+  for (let requestCount = 0; requestCount < 12; requestCount += 1) {
+    const response = await fetch(`${baseUrl}/api/auth/me`);
+    assert.equal(response.status, 401);
+  }
+
+  let limitedResponse;
+  for (let requestCount = 0; requestCount < 12; requestCount += 1) {
+    const response = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: 'http://localhost:5173',
+      },
+      body: JSON.stringify({}),
+    });
+
+    if (response.status === 429) {
+      limitedResponse = response;
+      break;
+    }
+
+    assert.equal(response.status, 400);
+  }
+
+  assert.ok(limitedResponse, 'registration requests should eventually be rate limited');
+  assert.deepEqual(await limitedResponse.json(), {
+    success: false,
+    message: 'Too many requests. Please try again later.',
+  });
+  assert.ok(Number(limitedResponse.headers.get('retry-after')) > 0);
+
+  const sessionResponse = await fetch(`${baseUrl}/api/auth/me`);
+  assert.equal(sessionResponse.status, 401);
+});

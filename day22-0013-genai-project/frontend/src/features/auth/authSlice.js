@@ -1,16 +1,19 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import * as authApi from './authApi.js'
+import { clearStoredConversationId } from '../conversations/conversationSelectionStorage.js'
 
 export const restoreSession = createAsyncThunk(
   'auth/restoreSession',
-  async (_, { rejectWithValue }) => {
+  async (_, { getState, rejectWithValue, fulfillWithValue }) => {
+    const sessionGeneration = getState().auth.sessionGeneration
+
     try {
-      return await authApi.getCurrentUser()
+      return fulfillWithValue(await authApi.getCurrentUser(), { sessionGeneration })
     } catch (error) {
       return rejectWithValue({
         status: error.response?.status,
         message: authApi.getAuthErrorMessage(error),
-      })
+      }, { sessionGeneration })
     }
   },
 )
@@ -34,17 +37,24 @@ export const login = createAsyncThunk('auth/login', async (credentials, { reject
   }
 })
 
-export const logout = createAsyncThunk('auth/logout', async (_, { rejectWithValue }) => {
-  try {
-    await authApi.logout()
-  } catch (error) {
-    return rejectWithValue(authApi.getAuthErrorMessage(error))
-  }
-})
+export const logout = createAsyncThunk(
+  'auth/logout',
+  async (_, { getState, rejectWithValue }) => {
+    const userId = getState().auth.user?.id
+    try {
+      await authApi.logout()
+    } catch (error) {
+      clearStoredConversationId(userId)
+      return rejectWithValue(authApi.getAuthErrorMessage(error))
+    }
+    clearStoredConversationId(userId)
+  },
+)
 
 const initialState = {
   user: null,
   sessionStatus: 'checking',
+  sessionGeneration: 0,
   requestStatus: 'idle',
   error: null,
 }
@@ -60,11 +70,19 @@ const authSlice = createSlice({
         state.error = null
       })
       .addCase(restoreSession.fulfilled, (state, action) => {
+        if (action.meta.sessionGeneration !== state.sessionGeneration) {
+          return
+        }
+
         state.user = action.payload
         state.sessionStatus = 'authenticated'
         state.error = null
       })
       .addCase(restoreSession.rejected, (state, action) => {
+        if (action.meta.sessionGeneration !== state.sessionGeneration) {
+          return
+        }
+
         if (action.payload?.status === 401) {
           state.user = null
           state.sessionStatus = 'unauthenticated'
@@ -105,6 +123,7 @@ const authSlice = createSlice({
         state.error = action.payload || 'Unable to sign in.'
       })
       .addCase(logout.pending, (state) => {
+        state.sessionGeneration += 1
         state.requestStatus = 'pending'
         state.error = null
       })

@@ -11,7 +11,22 @@
   --color-accent-soft: #edf0ff;
   --color-control: #f3f4f6;
   --color-hover: #e9ecf2;
+  --color-marketing-bg: #080c18;
+  --color-marketing-panel: #11182a;
+  --color-marketing-raised: #171f34;
+  --color-marketing-ink: #f4f6ff;
+  --color-marketing-muted: #a4aec5;
+  --color-marketing-line: #28334b;
+  --color-violet: #a78bfa;
+  --color-electric: #718bff;
+  --color-cyan: #62dce8;
+  --color-auth-link: #4f46e5;
+  --color-auth-error: #b91c1c;
   --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+  --radius-panel: 1.5rem;
+  --spacing-gutter: 1.5rem;
+  --spacing-section: 6rem;
+  --shadow-landing: 0 24px 80px rgb(3 8 24 / 34%);
 }
 
 :root {
@@ -38,7 +53,18 @@
   --color-accent-soft: #283153;
   --color-control: #1b2330;
   --color-hover: #2a3444;
+  --color-auth-link: #a5b4fc;
+  --color-auth-error: #fda4af;
   --shadow-composer: 0 10px 28px rgb(0 0 0 / 22%);
+}
+
+:root[data-theme='light'] {
+  --color-marketing-bg: #f7f8fc;
+  --color-marketing-panel: #ffffff;
+  --color-marketing-raised: #eef1fa;
+  --color-marketing-ink: #171b2c;
+  --color-marketing-muted: #606b83;
+  --color-marketing-line: #dce1ed;
 }
 
 html,
@@ -60,4 +86,84 @@ textarea {
 
 textarea {
   resize: none;
+}
+
+@keyframes landing-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.landing-float {
+  animation: landing-float 7s ease-in-out infinite;
+}
+
+.landing-gradient-text {
+  background: linear-gradient(100deg, #c4a8ff 0%, #8ea3ff 52%, #70e1eb 100%);
+  background-clip: text;
+  color: transparent;
+}
+
+.landing-grid {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 3%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 3%) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(to bottom, black, transparent 82%);
+}
+
+.landing-page {
+  scroll-behavior: smooth;
+}
+
+.chat-workspace {
+  background:
+    radial-gradient(ellipse 78% 58% at 68% -18%, rgb(113 139 255 / 10%), transparent 72%),
+    var(--color-marketing-bg);
+}
+
+.chat-thread {
+  background: radial-gradient(ellipse 65% 42% at 50% 0%, rgb(167 139 250 / 5%), transparent 76%);
+}
+
+:root[data-theme='light'] .landing-grid {
+  background-image:
+    linear-gradient(rgb(61 76 117 / 5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(61 76 117 / 5%) 1px, transparent 1px);
+}
+
+:root[data-theme='light'] .chat-workspace {
+  background:
+    radial-gradient(ellipse 78% 58% at 68% -18%, rgb(113 139 255 / 8%), transparent 72%),
+    var(--color-marketing-bg);
+}
+
+:root[data-theme='light'] .chat-thread {
+  background: radial-gradient(ellipse 65% 42% at 50% 0%, rgb(113 139 255 / 4%), transparent 76%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-page,
+  .landing-page *,
+  .landing-page *::before,
+  .landing-page *::after {
+    scroll-behavior: auto;
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+  }
+
+  .chat-app,
+  .chat-app *,
+  .chat-app *::before,
+  .chat-app *::after {
+    scroll-behavior: auto;
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+  }
 }

@@ -16,7 +16,7 @@ function PasswordInput({ autoComplete, id, label = 'Password', name, required = 
         <button
           aria-label={`${isVisible ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
           aria-pressed={isVisible}
-          className="rounded text-xs font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="rounded-md px-1 py-1 text-xs font-medium text-marketing-muted transition hover:text-marketing-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric"
           onClick={() => setIsVisible((visible) => !visible)}
           type="button"
         >

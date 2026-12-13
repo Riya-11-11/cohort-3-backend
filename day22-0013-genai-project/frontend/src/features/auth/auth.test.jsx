@@ -5,7 +5,13 @@ import { Provider } from 'react-redux'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App.jsx'
-import authReducer from './authSlice.js'
+import LandingPage from '../landing/ui/LandingPage.jsx'
+import conversationsReducer from '../conversations/conversationsSlice.js'
+import {
+  getStoredConversationId,
+  setStoredConversationId,
+} from '../conversations/conversationSelectionStorage.js'
+import authReducer, { logout } from './authSlice.js'
 import AuthInitializer from './ui/AuthInitializer.jsx'
 import { GuestRoute, ProtectedRoute } from './ui/AuthRoute.jsx'
 import LoginPage from './ui/LoginPage.jsx'
@@ -18,7 +24,9 @@ const { mockApiClient } = vi.hoisted(() => ({
 vi.mock('../../shared/api/axios.js', () => ({ default: mockApiClient }))
 
 function createTestStore() {
-  return configureStore({ reducer: { auth: authReducer } })
+  return configureStore({
+    reducer: { auth: authReducer, conversations: conversationsReducer },
+  })
 }
 
 function renderApplication(initialEntry = '/') {
@@ -27,6 +35,10 @@ function renderApplication(initialEntry = '/') {
     [
       {
         path: '/',
+        element: <LandingPage />,
+      },
+      {
+        path: '/app',
         element: (
           <ProtectedRoute>
             <App />
@@ -85,8 +97,27 @@ async function enterLoginDetails(user) {
 describe('authentication integration', () => {
   beforeEach(() => {
     mockApiClient.get.mockReset()
+    mockApiClient.get.mockResolvedValue({
+      data: {
+        success: true,
+        conversations: [{ _id: 'conversation-1', title: 'Planning a weekend getaway' }],
+        pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+      },
+    })
     mockApiClient.post.mockReset()
     window.localStorage.clear()
+  })
+
+  it('renders the public landing page at the root route', async () => {
+    renderApplication('/')
+
+    expect(
+      screen.getByRole('heading', { name: 'Big questions. Better conversations.' }),
+    ).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Start chatting' })).toHaveAttribute(
+      'href',
+      '/register',
+    )
   })
 
   it('registers with backend fields and enters the authenticated application', async () => {
@@ -94,12 +125,13 @@ describe('authentication integration', () => {
     const publicUser = { id: 'user-1', name: 'Ada Lovelace', email: 'ada@example.com' }
     mockApiClient.get.mockRejectedValueOnce(apiError(401, 'Authentication required.'))
     mockApiClient.post.mockResolvedValueOnce({ data: { success: true, user: publicUser } })
-    renderApplication('/register')
+    const { router } = renderApplication('/register')
 
     await enterRegistrationDetails(user)
     await user.click(screen.getByRole('button', { name: 'Create account' }))
 
-    expect(await screen.findByRole('heading', { name: 'Planning a weekend getaway' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Select a conversation' })).toBeVisible()
+    expect(router.state.location.pathname).toBe('/app')
     expect(mockApiClient.post).toHaveBeenCalledWith('/auth/register', {
       name: 'Ada Lovelace',
       email: 'ada@example.com',
@@ -143,12 +175,13 @@ describe('authentication integration', () => {
     const publicUser = { id: 'user-1', name: 'Ada Lovelace', email: 'ada@example.com' }
     mockApiClient.get.mockRejectedValueOnce(apiError(401, 'Authentication required.'))
     mockApiClient.post.mockResolvedValueOnce({ data: { success: true, user: publicUser } })
-    renderApplication('/login')
+    const { router } = renderApplication('/login')
 
     await enterLoginDetails(user)
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
-    expect(await screen.findByRole('heading', { name: 'Planning a weekend getaway' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Select a conversation' })).toBeVisible()
+    expect(router.state.location.pathname).toBe('/app')
     expect(mockApiClient.post).toHaveBeenCalledWith('/auth/login', {
       email: 'ada@example.com',
       password: 'a-strong-password',
@@ -195,15 +228,16 @@ describe('authentication integration', () => {
         },
       })
     })
-    expect(await screen.findByRole('heading', { name: 'Planning a weekend getaway' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Select a conversation' })).toBeVisible()
   })
 
   it('restores a valid session and redirects authenticated users away from login', async () => {
     const publicUser = { id: 'user-1', name: 'Ada Lovelace', email: 'ada@example.com' }
     mockApiClient.get.mockResolvedValueOnce({ data: { success: true, user: publicUser } })
-    renderApplication('/login')
+    const { router } = renderApplication('/login')
 
-    expect(await screen.findByRole('heading', { name: 'Planning a weekend getaway' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Select a conversation' })).toBeVisible()
+    expect(router.state.location.pathname).toBe('/app')
     expect(mockApiClient.get).toHaveBeenCalledWith('/auth/me')
   })
 
@@ -214,7 +248,7 @@ describe('authentication integration', () => {
         resolveSession = resolve
       }),
     )
-    renderApplication('/')
+    renderApplication('/app')
 
     expect(screen.getByRole('status')).toHaveTextContent('Checking your session')
     await act(async () => {
@@ -225,15 +259,15 @@ describe('authentication integration', () => {
         },
       })
     })
-    expect(await screen.findByRole('heading', { name: 'Planning a weekend getaway' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Select a conversation' })).toBeVisible()
   })
 
   it('redirects missing or expired sessions from the protected application to login', async () => {
     mockApiClient.get.mockRejectedValueOnce(apiError(401, 'Authentication required.'))
-    renderApplication('/')
+    renderApplication('/app')
 
     expect(await screen.findByRole('heading', { name: 'Sign in to Downboot' })).toBeVisible()
-    expect(screen.queryByRole('heading', { name: 'Planning a weekend getaway' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Select a conversation' })).not.toBeInTheDocument()
   })
 
   it('ends the session through the backend and redirects to login', async () => {
@@ -245,15 +279,53 @@ describe('authentication integration', () => {
       },
     })
     mockApiClient.post.mockResolvedValueOnce({ data: { success: true } })
-    renderApplication('/')
+    const { store } = renderApplication('/app')
 
-    await screen.findByRole('heading', { name: 'Planning a weekend getaway' })
+    await screen.findByRole('heading', { name: 'Select a conversation' })
+    setStoredConversationId('user-1', 'conversation-1')
     await user.click(screen.getByRole('button', { name: 'Sign out' }))
 
     expect(await screen.findByRole('heading', { name: 'Sign in to Downboot' })).toBeVisible()
     expect(mockApiClient.post).toHaveBeenCalledWith('/auth/logout')
     await waitFor(() => {
-      expect(mockApiClient.get).toHaveBeenCalledTimes(1)
+      expect(mockApiClient.get).toHaveBeenCalledTimes(2)
     })
+    expect(mockApiClient.get).toHaveBeenNthCalledWith(2, '/conversations', { params: undefined })
+    expect(getStoredConversationId('user-1')).toBeNull()
+    expect(store.getState().conversations.conversations).toEqual([])
+    expect(store.getState().conversations.selectedConversationId).toBeNull()
+  })
+
+  it('ignores a session restore that completes after logout', async () => {
+    let resolveSession
+    mockApiClient.get.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveSession = resolve
+      }),
+    )
+    mockApiClient.post.mockResolvedValueOnce({ data: { success: true } })
+    const { router, store } = renderApplication('/login')
+
+    expect(screen.getByRole('status')).toHaveTextContent('Checking your session')
+
+    await act(async () => {
+      await store.dispatch(logout())
+    })
+    expect(store.getState().auth.sessionStatus).toBe('unauthenticated')
+
+    await act(async () => {
+      resolveSession({
+        data: {
+          success: true,
+          user: { id: 'user-1', name: 'Ada Lovelace', email: 'ada@example.com' },
+        },
+      })
+    })
+
+    expect(store.getState().auth.user).toBeNull()
+    expect(store.getState().auth.sessionStatus).toBe('unauthenticated')
+    expect(router.state.location.pathname).toBe('/login')
+    expect(screen.getByRole('heading', { name: 'Sign in to Downboot' })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: 'Select a conversation' })).not.toBeInTheDocument()
   })
 })

@@ -36,7 +36,7 @@ function RegisterPage() {
     )
 
     if (register.fulfilled.match(result)) {
-      navigate('/', { replace: true })
+      navigate('/app', { replace: true })
     }
   }
 
@@ -83,7 +83,7 @@ function RegisterPage() {
           required
         />
         {(formError || error) && (
-          <p className="text-sm text-red-600" role="alert">
+          <p className="rounded-xl border border-auth-error/25 bg-auth-error/10 px-3.5 py-3 text-sm text-auth-error" role="alert">
             {formError || error}
           </p>
         )}
@@ -91,9 +91,9 @@ function RegisterPage() {
           {isLoading ? 'Creating account…' : 'Create account'}
         </Button>
       </form>
-      <p className="mt-5 text-center text-sm text-muted">
+      <p className="mt-6 border-t border-marketing-line pt-5 text-center text-sm text-marketing-muted">
         Already have an account?{' '}
-        <Link className="font-semibold text-accent hover:underline" to="/login">
+        <Link className="font-semibold text-auth-link hover:underline" to="/login">
           Sign in
         </Link>
       </p>
