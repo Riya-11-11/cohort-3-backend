@@ -2,6 +2,7 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import * as authApi from './authApi.js'
 import { clearStoredConversationId } from '../conversations/conversationSelectionStorage.js'
 
+//createAsyncThunk generates pending, fulfilled, and rejected action types for the async function provided. It handles asynchronous operations and dispatches the appropriate actions based on the promise's lifecycle. It also allows for error handling and returning values from the async function.
 export const restoreSession = createAsyncThunk(
   'auth/restoreSession',
   async (_, { getState, rejectWithValue, fulfillWithValue }) => {
@@ -15,7 +16,7 @@ export const restoreSession = createAsyncThunk(
         message: authApi.getAuthErrorMessage(error),
       }, { sessionGeneration })
     }
-  },
+  }, 
 )
 
 export const register = createAsyncThunk(
@@ -40,11 +41,11 @@ export const login = createAsyncThunk('auth/login', async (credentials, { reject
 export const logout = createAsyncThunk(
   'auth/logout',
   async (_, { getState, rejectWithValue }) => {
-    const userId = getState().auth.user?.id
+    const userId = getState().auth.user?.id //retrieve the user ID 
     try {
       await authApi.logout()
     } catch (error) {
-      clearStoredConversationId(userId)
+      clearStoredConversationId(userId)// Clear the stored conversation ID even if logout fails from the local storage to ensure that the user is logged out and the conversation ID is cleared.
       return rejectWithValue(authApi.getAuthErrorMessage(error))
     }
     clearStoredConversationId(userId)
@@ -54,15 +55,15 @@ export const logout = createAsyncThunk(
 const initialState = {
   user: null,
   sessionStatus: 'checking',
-  sessionGeneration: 0,
-  requestStatus: 'idle',
+  sessionGeneration: 0, //session generation counter
+  requestStatus: 'idle', //it means that there is no ongoing request for authentication-related actions (register, login, logout). It indicates that the application is not currently processing any authentication requests.
   error: null,
 }
 
 const authSlice = createSlice({
   name: 'auth',
   initialState,
-  reducers: {},
+  reducers: {}, //A reducer is a function that receives the current state and an action, then determines how the state should change
   extraReducers(builder) {
     builder
       .addCase(restoreSession.pending, (state) => {
@@ -74,12 +75,13 @@ const authSlice = createSlice({
           return
         }
 
-        state.user = action.payload
-        state.sessionStatus = 'authenticated'
+        state.user = action.payload //User info saved in redux state
+        state.sessionStatus = 'authenticated' //mark as authenticated
         state.error = null
       })
       .addCase(restoreSession.rejected, (state, action) => {
         if (action.meta.sessionGeneration !== state.sessionGeneration) {
+          // If the session generation in the action meta does not match the current session generation in the state, it means that the session restoration request is outdated or irrelevant. In this case, we simply return without making any changes to the state.
           return
         }
 
@@ -99,14 +101,14 @@ const authSlice = createSlice({
         state.error = null
       })
       .addCase(register.fulfilled, (state, action) => {
-        state.user = action.payload
+        state.user = action.payload //saves user's data
         state.sessionStatus = 'authenticated'
         state.requestStatus = 'idle'
         state.error = null
       })
       .addCase(register.rejected, (state, action) => {
         state.requestStatus = 'idle'
-        state.error = action.payload || 'Unable to create your account.'
+        state.error = action.payload || 'Unable to create your account.' //action.payload contains the error message 
       })
       .addCase(login.pending, (state) => {
         state.requestStatus = 'pending'

@@ -1,5 +1,6 @@
 const STORAGE_KEY_PREFIX = 'downboot:selected-conversation:'
 
+// it generates separate local storage keys for each user, preventing conflicts and ensuring that each user's selected conversation is stored independently. This is important in multi-user applications where different users may have different selected conversations at the same time.
 function getStorageKey(userId) {
   return userId ? `${STORAGE_KEY_PREFIX}${userId}` : null
 }

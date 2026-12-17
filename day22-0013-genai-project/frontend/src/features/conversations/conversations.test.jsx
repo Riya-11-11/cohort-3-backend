@@ -92,6 +92,54 @@ describe('conversation sidebar integration', () => {
     expect(mockApiClient.get).toHaveBeenCalledWith('/conversations', { params: undefined })
   })
 
+  it('switches the open conversation menu and closes the previous one', async () => {
+    const user = userEvent.setup()
+    mockApiClient.get.mockResolvedValueOnce({
+      data: {
+        success: true,
+        conversations: [
+          { _id: 'conversation-1', title: 'Weekend getaway' },
+          { _id: 'conversation-2', title: 'Dinner party' },
+        ],
+        pagination: { page: 1, limit: 20, total: 2, totalPages: 1 },
+      },
+    })
+
+    renderSidebar()
+    await user.click(await screen.findByRole('button', { name: 'More actions for Weekend getaway' }))
+    expect(screen.getByRole('menu', { name: 'Actions for Weekend getaway' })).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'More actions for Dinner party' }))
+
+    expect(screen.queryByRole('menu', { name: 'Actions for Weekend getaway' })).not.toBeInTheDocument()
+    expect(screen.getByRole('menu', { name: 'Actions for Dinner party' })).toBeVisible()
+  })
+
+  it('closes the conversation menu on outside click and Escape', async () => {
+    const user = userEvent.setup()
+    mockApiClient.get.mockResolvedValueOnce({
+      data: {
+        success: true,
+        conversations: [{ _id: 'conversation-1', title: 'Weekend getaway' }],
+        pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+      },
+    })
+
+    renderSidebar()
+    const menuButton = await screen.findByRole('button', { name: 'More actions for Weekend getaway' })
+    await user.click(menuButton)
+    expect(screen.getByRole('menu', { name: 'Actions for Weekend getaway' })).toBeVisible()
+
+    await user.click(screen.getByRole('heading', { name: 'Select a conversation' }))
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+
+    await user.click(menuButton)
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(menuButton).toHaveFocus()
+  })
+
   it('opens a new empty chat without creating a conversation', async () => {
     const user = userEvent.setup()
     mockApiClient.get.mockResolvedValueOnce({

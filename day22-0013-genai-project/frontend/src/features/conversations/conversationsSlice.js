@@ -33,25 +33,28 @@ async function getAllMessages(conversationId) {
   return messages
 }
 
+//fetching conversations from the backend and storing them in the Redux store. The fetchConversations thunk is responsible for making an API call to retrieve the list of conversations
 export const fetchConversations = createAsyncThunk(
-  'conversations/fetchConversations',
-  async (_, { rejectWithValue }) => {
+  'conversations/fetchConversations', //The first argument is a string that represents the action type for this thunk. It is used to identify the action in the Redux store and in the reducers
+  async (_, { rejectWithValue }) => { //_ is a placeholder for the first argument, which is not used in this case. The second argument is an object that contains the rejectWithValue function, which allows you to return a custom error message if the API call fails
     try {
       const response = await getConversations()
       return response.conversations
-    } catch (error) {
+    } catch (error) {   
       return rejectWithValue(
         getErrorMessage(error, 'Unable to load conversations. Please try again.'),
       )
     }
   },
   {
+    // A condition function that determines whether the thunk should be executed
     condition: (_, { getState }) => getState().conversations.status !== 'loading',
   },
 )
 
 export const selectConversation = createAsyncThunk(
   'conversations/selectConversation',
+  // The async function that performs the API calls to fetch the conversation and its messages. It takes the conversationId as an argument and uses getState to access the current state of the Redux store. It also uses rejectWithValue to handle errors and return custom error messages
   async (conversationId, { getState, rejectWithValue, requestId }) => {
     try {
       const [conversation, messages] = await Promise.all([
@@ -60,6 +63,7 @@ export const selectConversation = createAsyncThunk(
       ])
 
       const state = getState()
+      // If the selectionRequestId in the state matches the requestId of the current thunk execution, it means that this is the latest request to select a conversation. In that case, it checks if there are any messages retrieved. If there are messages, it stores the conversation ID in local storage using setStoredConversationId. If there are no messages, it clears the stored conversation ID using clearStoredConversationId. This ensures that only the latest selected conversation is stored and prevents storing an empty conversation ID
       if (state.conversations.selectionRequestId === requestId) {
         const userId = state.auth.user?.id
         if (messages.length > 0) {

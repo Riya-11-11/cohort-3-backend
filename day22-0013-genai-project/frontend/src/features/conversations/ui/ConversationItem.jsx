@@ -1,26 +1,55 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Icon from '../../../shared/components/Icon.jsx'
 
 function ConversationItem({
   active = false,
   deleteDisabled = false,
   disabled = false,
+  isMenuOpen = false,
   isDeleting = false,
   isSavingRename = false,
   onDelete,
+  onMenuOpenChange,
   onRename,
   onSelect,
   renameError,
   conversationId,
   title,
 }) {
-  const [isMenuOpen, setMenuOpen] = useState(false)
   const [isRenaming, setRenaming] = useState(false)
   const [draftTitle, setDraftTitle] = useState(title)
   const [validationError, setValidationError] = useState(null)
   const [isSubmitting, setSubmitting] = useState(false)
+  const itemRef = useRef(null)
+  const menuButtonRef = useRef(null)
   const inputId = `rename-title-${conversationId}`
   const errorId = `rename-error-${conversationId}`
+
+  useEffect(() => {
+    if (!isMenuOpen) {
+      return undefined
+    }
+
+    function handlePointerDown(event) {
+      if (!itemRef.current?.contains(event.target)) {
+        onMenuOpenChange(false)
+      }
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        onMenuOpenChange(false)
+        menuButtonRef.current?.focus()
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isMenuOpen, onMenuOpenChange])
 
   async function handleRenameSubmit(event) {
     event.preventDefault()
@@ -113,7 +142,7 @@ function ConversationItem({
   return (
     <div className={`group relative flex w-full items-center gap-1 rounded-2xl p-1 transition ${
       active ? 'bg-electric/[0.06]' : 'hover:bg-marketing-raised/45'
-    }`}>
+    }`} ref={itemRef}>
       <button
         aria-current={active ? 'page' : undefined}
         className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left text-sm transition ${
@@ -123,7 +152,7 @@ function ConversationItem({
         }`}
         disabled={disabled}
         onClick={() => {
-          setMenuOpen(false)
+          onMenuOpenChange(false)
           onSelect()
         }}
         type="button"
@@ -143,7 +172,8 @@ function ConversationItem({
           isMenuOpen ? 'bg-marketing-panel opacity-100' : 'opacity-70 group-hover:opacity-100 focus-visible:opacity-100'
         }`}
         disabled={disabled}
-        onClick={() => setMenuOpen((open) => !open)}
+        onClick={() => onMenuOpenChange(!isMenuOpen)}
+        ref={menuButtonRef}
         type="button"
       >
         <Icon name="more" />
@@ -158,7 +188,7 @@ function ConversationItem({
             className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-marketing-ink transition hover:bg-marketing-panel focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-electric disabled:cursor-not-allowed disabled:opacity-60"
             disabled={disabled || deleteDisabled || isDeleting || isSavingRename}
             onClick={() => {
-              setMenuOpen(false)
+              onMenuOpenChange(false)
               setDraftTitle(title)
               setValidationError(null)
               setRenaming(true)
@@ -172,7 +202,7 @@ function ConversationItem({
             className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-rose-300 transition hover:bg-rose-500/10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-rose-400 disabled:cursor-not-allowed disabled:opacity-60"
             disabled={disabled || deleteDisabled || isDeleting}
             onClick={() => {
-              setMenuOpen(false)
+              onMenuOpenChange(false)
               onDelete()
             }}
             role="menuitem"

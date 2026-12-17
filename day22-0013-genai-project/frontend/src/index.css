@@ -130,6 +130,87 @@ textarea {
   background: radial-gradient(ellipse 65% 42% at 50% 0%, rgb(167 139 250 / 5%), transparent 76%);
 }
 
+@keyframes auth-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes auth-glow-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -12px, 0) scale(1.04);
+  }
+}
+
+@keyframes auth-orbit-breathe {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.025);
+  }
+}
+
+@keyframes auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.auth-glow {
+  animation: auth-glow-drift 16s ease-in-out infinite;
+}
+
+.auth-glow-right {
+  animation-delay: -8s;
+}
+
+.auth-content {
+  animation: auth-enter 600ms ease-out both;
+}
+
+.auth-intro {
+  animation: auth-enter 700ms 80ms ease-out both;
+}
+
+.auth-card {
+  animation: auth-enter 650ms 120ms ease-out both;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.auth-card:hover {
+  border-color: rgb(113 139 255 / 24%);
+  box-shadow: 0 28px 90px rgb(3 8 24 / 40%);
+}
+
+.auth-orbit-outer {
+  animation: auth-orbit-breathe 12s ease-in-out infinite;
+}
+
+.auth-orbit-inner {
+  animation: auth-orbit-breathe 9s ease-in-out infinite reverse;
+}
+
+.auth-orb-core {
+  animation: auth-glow-drift 9s ease-in-out infinite;
+}
+
+.auth-spinner {
+  animation: auth-spin 900ms linear infinite;
+}
+
 :root[data-theme='light'] .landing-grid {
   background-image:
     linear-gradient(rgb(61 76 117 / 5%) 1px, transparent 1px),
@@ -161,6 +242,16 @@ textarea {
   .chat-app *,
   .chat-app *::before,
   .chat-app *::after {
+    scroll-behavior: auto;
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+  }
+
+  .auth-page,
+  .auth-page *,
+  .auth-page *::before,
+  .auth-page *::after {
     scroll-behavior: auto;
     animation-duration: 0.01ms;
     animation-iteration-count: 1;

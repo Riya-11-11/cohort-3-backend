@@ -1,4 +1,5 @@
 import { useSelector } from 'react-redux'
+// allows a component to read data from the Redux store
 import { Navigate } from 'react-router-dom'
 import AuthStatus from './AuthStatus.jsx'
 

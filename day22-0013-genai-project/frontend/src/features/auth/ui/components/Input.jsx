@@ -16,7 +16,7 @@ function Input({
       <div className="relative">
         <input
           autoComplete={autoComplete}
-          className={`h-12 w-full rounded-xl border border-marketing-line bg-marketing-bg/70 px-3.5 text-sm text-marketing-ink outline-none transition placeholder:text-marketing-muted/75 hover:border-marketing-line focus:border-electric/60 focus:bg-marketing-bg focus:ring-4 focus:ring-electric/10 ${
+          className={`h-12 w-full rounded-xl border border-marketing-line bg-marketing-bg/70 px-3.5 text-sm text-marketing-ink outline-none transition duration-200 placeholder:text-marketing-muted/75 hover:border-marketing-line focus:border-electric/60 focus:bg-marketing-bg focus:ring-4 focus:ring-electric/10 ${
             trailing ? 'pr-16' : ''
           }`}
           id={id}

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import BrandMark from '../../../shared/components/BrandMark.jsx'
 import Icon from '../../../shared/components/Icon.jsx'
@@ -16,6 +16,7 @@ import ConversationItem from './ConversationItem.jsx'
 
 function ConversationSidebar({ isOpen, onClose }) {
   const dispatch = useDispatch()
+  const [openMenuConversationId, setOpenMenuConversationId] = useState(null)
   const sessionStatus = useSelector((state) => state.auth.sessionStatus)
   const authRequestStatus = useSelector((state) => state.auth.requestStatus)
   const userId = useSelector((state) => state.auth.user?.id)
@@ -160,11 +161,17 @@ function ConversationSidebar({ isOpen, onClose }) {
                   Boolean(renamingConversationId) ||
                   messageRequests[conversation._id]?.status === 'loading'
                 }
+                isMenuOpen={openMenuConversationId === conversation._id}
                 isDeleting={deletingConversationId === conversation._id}
                 isSavingRename={renamingConversationId === conversation._id}
                 key={conversation._id}
                 conversationId={conversation._id}
                 onDelete={() => handleDeleteConversation(conversation._id)}
+                onMenuOpenChange={(isMenuOpen) => {
+                  setOpenMenuConversationId(
+                    isMenuOpen ? conversation._id : null,
+                  )
+                }}
                 onRename={(title) => handleRenameConversation(conversation._id, title)}
                 onSelect={() => handleSelectConversation(conversation._id)}
                 renameError={renameErrors[conversation._id]}

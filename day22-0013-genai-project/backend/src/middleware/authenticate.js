@@ -3,17 +3,17 @@ import { getUserById } from '../services/auth.service.js'; //it helps to get use
 import { AUTH_COOKIE_NAME } from '../config/auth.js'; //it helps to get the name of the cookie that stores the JWT token
 import { JWT_SECRET } from '../config/env.js'; //use to verify the JWT token
 
-// Here, we are extracting the JsonWebTokenError and TokenExpiredError classes from the jwt module. These classes are used to handle specific errors that may occur during JWT verification.
+// -----------------------Here, we are extracting the JsonWebTokenError and TokenExpiredError classes from the jwt module. These classes are used to handle specific errors that may occur during JWT verification.
 const { JsonWebTokenError, TokenExpiredError } = jwt;
 
-//It is a helper function that sends a 401 Unauthorized response with a JSON message indicating that authentication is required.
+//----------------------------It is a helper function that sends a 401 Unauthorized response with a JSON message indicating that authentication is required.
 function unauthorized(response) {
   response.status(401).json({ success: false, message: 'Authentication required.' });
 }
 
 export async function authenticate(request, response, next) {
   const token = request.cookies?.[AUTH_COOKIE_NAME]; 
-  //it helps to get the JWT token from the request cookies using the AUTH_COOKIE_NAME constant. If the cookie is not present, token will be undefined.
+  //------------------------------it helps to get the JWT token from the request cookies using the AUTH_COOKIE_NAME constant. If the cookie is not present, token will be undefined.
 
   if (!token) {
     return unauthorized(response);

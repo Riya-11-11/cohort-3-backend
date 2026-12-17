@@ -1,6 +1,6 @@
-import { configureStore } from '@reduxjs/toolkit'
-import authReducer from '../features/auth/authSlice.js'
-import conversationsReducer from '../features/conversations/conversationsSlice.js'
+import { configureStore } from '@reduxjs/toolkit' //creates and configures our Redux store
+import authReducer from '../features/auth/authSlice.js' //manages authentication-related state
+import conversationsReducer from '../features/conversations/conversationsSlice.js' //manages conversation-related state
 
 export const store = configureStore({
   reducer: {

@@ -10,11 +10,11 @@ function AuthLayout({ eyebrow, title, description, children }) {
   return (
     <main className="auth-page relative min-h-dvh overflow-hidden bg-marketing-bg text-marketing-ink">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-48 top-1/4 h-[28rem] w-[28rem] rounded-full bg-violet/10 blur-[120px]" />
-        <div className="absolute -right-52 -top-48 h-[34rem] w-[34rem] rounded-full bg-electric/10 blur-[140px]" />
+        <div className="auth-glow auth-glow-left absolute -left-48 top-1/4 h-[28rem] w-[28rem] rounded-full bg-violet/10 blur-[120px]" />
+        <div className="auth-glow auth-glow-right absolute -right-52 -top-48 h-[34rem] w-[34rem] rounded-full bg-electric/10 blur-[140px]" />
       </div>
 
-      <div className="relative mx-auto flex min-h-dvh max-w-7xl flex-col px-5 py-5 sm:px-8 sm:py-7">
+      <div className="auth-content relative mx-auto flex min-h-dvh max-w-7xl flex-col px-5 py-5 sm:px-8 sm:py-7">
         <header className="flex items-center justify-between">
           <Link
             aria-label="Downboot AI home"
@@ -38,7 +38,7 @@ function AuthLayout({ eyebrow, title, description, children }) {
         </header>
 
         <div className="grid flex-1 items-center gap-10 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_minmax(400px,0.86fr)] lg:gap-16 lg:py-12">
-          <aside className="relative hidden min-h-[560px] flex-col justify-center lg:flex">
+          <aside className="auth-intro relative hidden min-h-[560px] flex-col justify-center lg:flex">
             <div className="relative z-10 max-w-xl">
               <div className="inline-flex items-center gap-2 rounded-full border border-marketing-line bg-marketing-panel/80 px-3.5 py-2 text-xs font-medium text-marketing-muted">
                 <span className="h-1.5 w-1.5 rounded-full bg-cyan shadow-[0_0_12px_var(--color-cyan)]" />
@@ -57,11 +57,11 @@ function AuthLayout({ eyebrow, title, description, children }) {
               aria-hidden="true"
               className="relative mt-10 flex h-64 items-center justify-center overflow-hidden"
             >
-              <div className="absolute h-56 w-56 rounded-full bg-electric/15 blur-[70px]" />
-              <div className="absolute h-64 w-64 rounded-full border border-marketing-line/80" />
-              <div className="absolute h-48 w-48 rounded-full border border-marketing-line/80" />
-              <div className="absolute h-32 w-32 rounded-full border border-violet/25 bg-gradient-to-br from-violet/15 via-electric/10 to-cyan/10 shadow-[0_0_70px_rgb(113_139_255_/_12%)]" />
-              <div className="relative grid h-16 w-16 place-items-center rounded-2xl border border-violet/30 bg-marketing-panel/90 text-violet shadow-xl shadow-violet/10">
+              <div className="auth-glow auth-orb-glow absolute h-56 w-56 rounded-full bg-electric/15 blur-[70px]" />
+              <div className="auth-orbit auth-orbit-outer absolute h-64 w-64 rounded-full border border-marketing-line/80" />
+              <div className="auth-orbit auth-orbit-inner absolute h-48 w-48 rounded-full border border-marketing-line/80" />
+              <div className="auth-orb-core absolute h-32 w-32 rounded-full border border-violet/25 bg-gradient-to-br from-violet/15 via-electric/10 to-cyan/10 shadow-[0_0_70px_rgb(113_139_255_/_12%)]" />
+              <div className="auth-orb-mark relative grid h-16 w-16 place-items-center rounded-2xl border border-violet/30 bg-marketing-panel/90 text-violet shadow-xl shadow-violet/10">
                 <Icon className="h-7 w-7" name="sparkles" />
               </div>
               <span className="absolute left-[18%] top-[24%] h-2 w-2 rounded-full bg-cyan shadow-[0_0_16px_var(--color-cyan)]" />
@@ -79,7 +79,7 @@ function AuthLayout({ eyebrow, title, description, children }) {
 
           <section
             aria-labelledby="auth-title"
-            className="mx-auto w-full max-w-[460px] rounded-[1.75rem] border border-marketing-line bg-marketing-panel/95 p-6 shadow-landing backdrop-blur-xl sm:p-8 lg:mx-0"
+            className="auth-card mx-auto w-full max-w-[460px] rounded-[1.75rem] border border-marketing-line bg-marketing-panel/95 p-6 shadow-landing backdrop-blur-xl sm:p-8 lg:mx-0"
           >
             <div className="mb-7">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-electric">{eyebrow}</p>
