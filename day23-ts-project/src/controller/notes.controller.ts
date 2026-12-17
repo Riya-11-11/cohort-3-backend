@@ -9,4 +9,6 @@ export async function createNoteController(
 ) {
   const { title, content } = req.body;
   const newNote = await NoteDao.createNote({ title, content });
+  sendResponse(res, 201, "Note created successfully", newNote);
+  return;
 }
