@@ -1,4 +1,5 @@
 import apiClient from '../../shared/api/axios.js'
+//apiClient is the centralozed HTTP client 
 
 export async function getConversations(params) {
   const response = await apiClient.get('/conversations', { params })
