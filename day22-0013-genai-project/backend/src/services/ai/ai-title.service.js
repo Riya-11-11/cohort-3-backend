@@ -1,22 +1,25 @@
 import { ChatGroq } from "@langchain/groq";
-import { env } from "../../config/env.js";
+import { GROQ_API_KEY } from "../../config/env.js";
 import { SystemMessage, HumanMessage } from "langchain";
 import * as z from "zod";
 
 const model = new ChatGroq({
   model: "qwen/qwen3.8-27b",
-  apiKey: env.GROQ_API_KEY,
+  apiKey: GROQ_API_KEY,
 });
 
-const structureModel = model.withStructuredOutput({
-  title: z
-    .string()
-    .min(1)
-    .max(60)
-    .describe(
-      "The title of the conversation on the basis of the user's message",
-    ),
-});
+const structureModel = model.withStructuredOutput(
+  z.object({
+    title: z
+      .string()
+      .min(1)
+      .max(60)
+      .describe("The title of the conversation based on the user's message"),
+  }),
+  {
+    method: "jsonMode",
+  },
+);
 
 /**
  * @function generateTitle
@@ -26,19 +29,23 @@ const structureModel = model.withStructuredOutput({
 
 export async function generateTitle(message) {
   const systemMessage = new SystemMessage(
-    `You are a title generator for a conversation. You will be provided with a user's message and you need to generate a title for the conversation based on the user's message. The title should be concise, relevant, and accurately reflect the content of the user's message. The title should be in English and should not exceed 60 characters in length. Please provide only the title without any additional text or formatting.
-     
-    ## Follow these guidelines when generating the title:
-    1. Relevance: Ensure that the title accurately reflects the content of the user's message.
-    2. Conciseness: Keep the title brief and to the point, ideally under 60 characters.
-    3. Clarity: Use clear and understandable language that conveys the essence of the user's message.
-    4. length: The title should not exceed 60 characters in length.
-    5.Focus on the main topic: Identify the primary subject or theme of the user's message and highlight it in the title.
-    `,
-  );
+    `You are a title generator for a conversation.
 
+  Generate a concise, relevant title based on the user's message.
+
+  Follow these rules:
+  1. The title must be in English.
+  2. The title must not exceed 60 characters.
+  3. Focus on the main topic of the user's message.
+  4. Avoid unnecessary words.
+
+  You MUST return your response in JSON format.
+  The JSON object must have exactly this structure:
+  {"title": "Generated conversation title"}
+  `,
+  );
   const humanMessage = new HumanMessage(message);
 
-    const response = await structureModel.call([systemMessage, humanMessage]);
-    return response;
+  const response = await structureModel.invoke([systemMessage, humanMessage]);
+  return response;
 }

@@ -102,3 +102,11 @@ export function getMongoUri() {
 
   return mongoUri;
 }
+
+const groqApiKey = process.env.GROQ_API_KEY;
+
+if (!groqApiKey) {
+  throw new Error('GROQ_API_KEY is required. Add it to your .env file.');
+}
+
+export const GROQ_API_KEY = groqApiKey;

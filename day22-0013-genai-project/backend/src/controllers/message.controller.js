@@ -1,15 +1,21 @@
 import {
   createMessage as createMessageRecord,
   getMessages as getMessageRecords,
-} from '../services/message.service.js';
+} from "../services/message.service.js";
 
 export async function createMessage(request, response) {
-  const message = await createMessageRecord(
-    request.user.id, // User ID comes from authentication
+  const result = await createMessageRecord(
+    request.user.id,
     request.params.conversationId,
     request.validatedMessage.content,
   );
-  response.status(201).json({ success: true, message });
+
+  response.status(201).json({
+    success: true,
+    message: result.message,
+    assistantMessage: result.assistantMessage,
+    conversation: result.conversation,
+  });
 }
 
 export async function getMessages(request, response) {
