@@ -61,7 +61,11 @@ export function validateUpdateConversation(request, response, next) {
 }
 
 export function validateConversationPagination(request, response, next) {
-  const { page: pageValue, limit: limitValue } = request.query;
+  const {
+    page: pageValue,
+    limit: limitValue,
+    search: searchValue,
+  } = request.query;
   const page = pageValue === undefined ? 1 : Number(pageValue);
   const limit = limitValue === undefined ? 20 : Number(limitValue);
 
@@ -73,11 +77,17 @@ export function validateConversationPagination(request, response, next) {
     !Number.isSafeInteger(page) ||
     !Number.isSafeInteger(limit) ||
     limit > 50 ||
-    page * limit > Number.MAX_SAFE_INTEGER
+    page * limit > Number.MAX_SAFE_INTEGER ||
+    (searchValue !== undefined &&
+      (typeof searchValue !== 'string' || searchValue.trim().length > 120))
   ) {
     return invalidRequest(response, 'Page must be positive and limit must be between 1 and 50.');
   }
 
-  request.validatedPagination = { page, limit };
+  request.validatedPagination = {
+    page,
+    limit,
+    search: searchValue?.trim() || '',
+  };
   next();
 }

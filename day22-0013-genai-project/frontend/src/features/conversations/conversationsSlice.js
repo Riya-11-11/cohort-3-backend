@@ -36,10 +36,11 @@ async function getAllMessages(conversationId) {
 //fetching conversations from the backend and storing them in the Redux store. The fetchConversations thunk is responsible for making an API call to retrieve the list of conversations
 export const fetchConversations = createAsyncThunk(
   "conversations/fetchConversations", //The first argument is a string that represents the action type for this thunk. It is used to identify the action in the Redux store and in the reducers
-  async (_, { rejectWithValue }) => {
+  async (params = {}, { rejectWithValue }) => {
     //_ is a placeholder for the first argument, which is not used in this case. The second argument is an object that contains the rejectWithValue function, which allows you to return a custom error message if the API call fails
     try {
-      const response = await getConversations();
+      const search = typeof params.search === "string" ? params.search.trim() : "";
+      const response = await getConversations(search ? { search } : undefined);
       return response.conversations;
     } catch (error) {
       return rejectWithValue(
@@ -51,9 +52,12 @@ export const fetchConversations = createAsyncThunk(
     }
   },
   {
-    // A condition function that determines whether the thunk should be executed
-    condition: (_, { getState }) =>
-      getState().conversations.status !== "loading",
+    condition: (params = {}, { getState }) => {
+      const state = getState().conversations;
+      const search =
+        typeof params.search === "string" ? params.search.trim() : "";
+      return state.status !== "loading" || state.fetchSearch !== search;
+    },
   },
 );
 
@@ -342,6 +346,8 @@ export const sendMessage = createAsyncThunk(
 const initialState = {
   conversations: [],
   status: "idle",
+  fetchSearch: "",
+  fetchRequestId: null,
   error: null,
   selectedConversation: null,
   selectedConversationId: null,
@@ -393,19 +399,33 @@ const conversationsSlice = createSlice({
   },
   extraReducers(builder) {
     builder
-      .addCase(fetchConversations.pending, (state) => {
+      .addCase(fetchConversations.pending, (state, action) => {
+        const search =
+          typeof action.meta.arg?.search === "string"
+            ? action.meta.arg.search.trim()
+            : "";
         state.conversations = [];
         state.status = "loading";
         state.error = null;
+        state.fetchSearch = search;
+        state.fetchRequestId = action.meta.requestId;
       })
       .addCase(fetchConversations.fulfilled, (state, action) => {
+        if (state.fetchRequestId !== action.meta.requestId) {
+          return;
+        }
         state.conversations = action.payload;
         state.status = "succeeded";
+        state.fetchRequestId = null;
       })
       .addCase(fetchConversations.rejected, (state, action) => {
+        if (state.fetchRequestId !== action.meta.requestId) {
+          return;
+        }
         state.status = "failed";
         state.error =
           action.payload || "Unable to load conversations. Please try again.";
+        state.fetchRequestId = null;
       })
       .addCase(selectConversation.pending, (state, action) => {
         state.selectedConversationId = action.meta.arg;

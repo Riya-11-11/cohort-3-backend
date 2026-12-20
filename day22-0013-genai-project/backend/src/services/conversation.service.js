@@ -15,12 +15,52 @@ export async function createConversation(userId, values) {
   return conversation;
 }
 
-export async function getConversations(userId, { page, limit }) {
+function escapeRegularExpression(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export async function getConversations(userId, { page, limit, search }) {
   const filter = { user: userId };
   const skip = (page - 1) * limit;
-  // Use Promise.all to execute both the find and countDocuments queries concurrently for better performance.
+  const normalizedSearch = search?.trim() ?? '';
+
+  if (normalizedSearch) {
+    filter.title = {
+      $regex: escapeRegularExpression(normalizedSearch),
+      $options: 'i',
+    };
+  }
+
+  const query = normalizedSearch
+    ? Conversation.aggregate([
+        { $match: filter },
+        {
+          $addFields: {
+            relevance: {
+              $cond: [
+                {
+                  $eq: [
+                    { $toLower: '$title' },
+                    normalizedSearch.toLowerCase(),
+                  ],
+                },
+                0,
+                1,
+              ],
+            },
+          },
+        },
+        { $sort: { relevance: 1, updatedAt: -1 } },
+        { $skip: skip },
+        { $limit: limit },
+      ])
+    : Conversation.find(filter)
+        .sort({ updatedAt: -1 })
+        .skip(skip)
+        .limit(limit);
+
   const [conversations, total] = await Promise.all([
-    Conversation.find(filter).sort({ updatedAt: -1 }).skip(skip).limit(limit),
+    query,
     Conversation.countDocuments(filter),
   ]);
 

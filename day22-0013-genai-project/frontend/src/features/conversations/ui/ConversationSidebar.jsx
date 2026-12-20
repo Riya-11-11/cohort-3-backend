@@ -17,6 +17,7 @@ import ConversationItem from './ConversationItem.jsx'
 function ConversationSidebar({ isOpen, onClose }) {
   const dispatch = useDispatch()
   const [openMenuConversationId, setOpenMenuConversationId] = useState(null)
+  const [searchQuery, setSearchQuery] = useState('')
   const sessionStatus = useSelector((state) => state.auth.sessionStatus)
   const authRequestStatus = useSelector((state) => state.auth.requestStatus)
   const userId = useSelector((state) => state.auth.user?.id)
@@ -38,9 +39,9 @@ function ConversationSidebar({ isOpen, onClose }) {
 
   useEffect(() => {
     if (sessionStatus === 'authenticated') {
-      dispatch(fetchConversations())
+      dispatch(fetchConversations({ search: searchQuery }))
     }
-  }, [dispatch, sessionStatus])
+  }, [dispatch, sessionStatus, searchQuery])
 
   useEffect(() => {
     if (sessionStatus === 'authenticated' && status === 'succeeded' && userId) {
@@ -126,6 +127,8 @@ function ConversationSidebar({ isOpen, onClose }) {
           aria-label="Search conversations"
           className="h-11 w-full rounded-2xl border border-marketing-line/75 bg-marketing-bg/70 pl-10 pr-3 text-sm text-marketing-ink shadow-inner shadow-black/[0.03] outline-none transition placeholder:text-marketing-muted/70 focus:border-electric/50 focus:bg-marketing-bg focus:ring-4 focus:ring-electric/10"
           placeholder="Search conversations"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
           type="search"
         />
       </label>

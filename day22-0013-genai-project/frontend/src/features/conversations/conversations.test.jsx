@@ -92,6 +92,42 @@ describe('conversation sidebar integration', () => {
     expect(mockApiClient.get).toHaveBeenCalledWith('/conversations', { params: undefined })
   })
 
+  it('searches conversations and displays backend-ranked results', async () => {
+    mockApiClient.get
+      .mockResolvedValueOnce({
+        data: {
+          success: true,
+          conversations: [
+            { _id: 'conversation-1', title: 'Project ideas' },
+            { _id: 'conversation-2', title: 'Project review' },
+          ],
+          pagination: { page: 1, limit: 20, total: 2, totalPages: 1 },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          success: true,
+          conversations: [
+            { _id: 'conversation-1', title: 'Project' },
+            { _id: 'conversation-2', title: 'Project ideas' },
+          ],
+          pagination: { page: 1, limit: 20, total: 2, totalPages: 1 },
+        },
+      })
+
+    renderSidebar()
+    await screen.findByRole('button', { name: 'Project ideas' })
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search conversations' }), {
+      target: { value: 'Project' },
+    })
+
+    expect(await screen.findByRole('button', { name: 'Project' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Project ideas' })).toBeVisible()
+    expect(mockApiClient.get).toHaveBeenNthCalledWith(2, '/conversations', {
+      params: { search: 'Project' },
+    })
+  })
+
   it('switches the open conversation menu and closes the previous one', async () => {
     const user = userEvent.setup()
     mockApiClient.get.mockResolvedValueOnce({

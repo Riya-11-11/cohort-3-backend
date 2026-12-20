@@ -150,6 +150,7 @@ test('mocked conversation list scopes to owner, sorts by updatedAt, and paginate
     const response = await fetch(`${baseUrl}/api/conversations?page=2&limit=2`, {
       headers: requestHeaders(),
     });
+
     const body = await response.json();
 
     assert.equal(response.status, 200);
@@ -157,6 +158,48 @@ test('mocked conversation list scopes to owner, sorts by updatedAt, and paginate
     assert.deepEqual(body.pagination, { page: 2, limit: 2, total: 5, totalPages: 3 });
   } finally {
     Conversation.find = originalFind;
+    Conversation.countDocuments = originalCountDocuments;
+  }
+});
+
+test('conversation search ranks exact titles before partial matches and preserves pagination', async () => {
+  const originalAggregate = Conversation.aggregate;
+  const originalCountDocuments = Conversation.countDocuments;
+  let pipeline;
+  Conversation.aggregate = async (value) => {
+    pipeline = value;
+    return [{ _id: conversationId, title: 'Project ideas', user: userId }];
+  };
+  Conversation.countDocuments = async (filter) => {
+    assert.equal(filter.user, userId);
+    assert.equal(filter.title.$options, 'i');
+    assert.equal(filter.title.$regex, 'Project');
+    return 3;
+  };
+
+  try {
+    const response = await fetch(
+      `${baseUrl}/api/conversations?page=2&limit=2&search=Project`,
+      { headers: requestHeaders() },
+    );
+    const body = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.equal(body.conversations[0].title, 'Project ideas');
+    assert.deepEqual(body.pagination, { page: 2, limit: 2, total: 3, totalPages: 2 });
+    assert.deepEqual(pipeline[0].$match.title, {
+      $regex: 'Project',
+      $options: 'i',
+    });
+    assert.deepEqual(pipeline[1].$addFields.relevance.$cond[0].$eq, [
+      { $toLower: '$title' },
+      'project',
+    ]);
+    assert.deepEqual(pipeline[2].$sort, { relevance: 1, updatedAt: -1 });
+    assert.deepEqual(pipeline[3], { $skip: 2 });
+    assert.deepEqual(pipeline[4], { $limit: 2 });
+  } finally {
+    Conversation.aggregate = originalAggregate;
     Conversation.countDocuments = originalCountDocuments;
   }
 });

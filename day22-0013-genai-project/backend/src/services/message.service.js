@@ -13,15 +13,16 @@ function notFoundError() {
 export async function createMessage(userId, conversationId, content) {
   const conversation = await getConversation(userId, conversationId);
 
-  const conversationHistory = await Message.find({
-    conversation: conversation._id,
-  }).sort({ createdAt: 1, _id: 1 });
+  const conversationHistory = (
+    await Message.find({
+      conversation: conversation._id,
+    })
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(20)
+      .lean()
+  ).reverse();
 
-  const existingMessage = await Message.exists({
-    conversation: conversation._id,
-  });
-
-  const isFirstMessage = !existingMessage;
+  const isFirstMessage = conversationHistory.length === 0;
 
   const message = new Message({
     conversation: conversation._id,
@@ -47,8 +48,14 @@ export async function createMessage(userId, conversationId, content) {
       const result = await generateTitle(content);
 
       await Conversation.updateOne(
-        { _id: conversationId, user: userId },
-        { $set: { title: result.title } },
+        {
+          _id: conversationId,
+          user: userId,
+          title: "New chat",
+        },
+        {
+          $set: { title: result.title },
+        },
       );
     } catch (error) {
       console.error("Conversation title generation failed:", error);
@@ -58,7 +65,10 @@ export async function createMessage(userId, conversationId, content) {
   let assistantMessage = null;
 
   try {
-    const aiResponse = await generateResponse(conversationHistory, message.content);
+    const aiResponse = await generateResponse(
+      conversationHistory,
+      message.content,
+    );
 
     assistantMessage = new Message({
       conversation: conversation._id,
