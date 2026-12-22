@@ -20,6 +20,10 @@ function getErrorMessage(error, fallback) {
   return typeof message === "string" ? message : fallback;
 }
 
+function getPendingMessageId(requestId) {
+  return `pending-${requestId}`;
+}
+
 async function getAllMessages(conversationId) {
   const limit = 50;
   const firstPage = await getMessages(conversationId, { page: 1, limit });
@@ -519,6 +523,7 @@ const conversationsSlice = createSlice({
       })
       .addCase(sendMessage.pending, (state, action) => {
         const { conversationId } = action.meta.arg;
+        const pendingMessageId = getPendingMessageId(action.meta.requestId);
         if (conversationId) {
           state.messageRequests[conversationId] = {
             status: "loading",
@@ -527,6 +532,11 @@ const conversationsSlice = createSlice({
         } else {
           state.draftMessageRequest = { status: "loading", error: null };
         }
+        state.messages.push({
+          _id: pendingMessageId,
+          role: "user",
+          content: action.meta.arg.content,
+        });
       })
       .addCase(sendMessage.fulfilled, (state, action) => {
         const {
@@ -604,6 +614,10 @@ const conversationsSlice = createSlice({
         };
 
         if (state.selectedConversationId === conversationId) {
+          const pendingMessageId = getPendingMessageId(action.meta.requestId);
+          state.messages = state.messages.filter(
+            (item) => item._id !== pendingMessageId,
+          );
           for (const newMessage of newMessages) {
             if (!state.messages.some((item) => item._id === newMessage._id)) {
               state.messages.push(newMessage);
@@ -637,6 +651,10 @@ const conversationsSlice = createSlice({
       })
       .addCase(sendMessage.rejected, (state, action) => {
         const conversationId = action.meta.arg.conversationId;
+        const pendingMessageId = getPendingMessageId(action.meta.requestId);
+        state.messages = state.messages.filter(
+          (item) => item._id !== pendingMessageId,
+        );
         if (!conversationId) {
           state.draftMessageRequest = {
             status: "failed",

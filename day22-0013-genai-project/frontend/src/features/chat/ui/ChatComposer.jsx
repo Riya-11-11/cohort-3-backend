@@ -50,16 +50,15 @@ function ChatComposer() {
       return
     }
 
-    const result = await dispatch(
+    setContent('')
+
+    await dispatch(
       sendMessage({
         conversationId: selectedConversationId,
         draftVersion: draftConversationVersion,
         content: trimmedContent,
       }),
     )
-    if (sendMessage.fulfilled.match(result) && result.payload.wasCurrentTarget) {
-      setContent('')
-    }
   }
 
   function handleKeyDown(event) {

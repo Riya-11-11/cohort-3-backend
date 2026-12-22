@@ -6,10 +6,12 @@ import ChatComposer from './features/chat/ui/ChatComposer.jsx'
 import ChatHeader from './features/chat/ui/ChatHeader.jsx'
 import MessageList from './features/chat/ui/MessageList.jsx'
 import ConversationSidebar from './features/conversations/ui/ConversationSidebar.jsx'
+import LogoutDialog from './features/auth/ui/LogoutDialog.jsx'
 import useTheme from './shared/hooks/useTheme.js'
 
 function App() {
   const [isSidebarOpen, setSidebarOpen] = useState(false)
+  const [isLogoutDialogOpen, setLogoutDialogOpen] = useState(false)
   const { theme, toggleTheme } = useTheme()
   const dispatch = useDispatch()
   const navigate = useNavigate()
@@ -21,7 +23,7 @@ function App() {
 
   async function handleLogout() {
     await dispatch(logout())
-    navigate('/login', { replace: true })
+    navigate('/', { replace: true })
   }
 
   return (
@@ -38,7 +40,7 @@ function App() {
       <main className="chat-workspace flex min-w-0 flex-1 flex-col">
         <ChatHeader
           onMenuClick={() => setSidebarOpen(true)}
-          onLogout={handleLogout}
+          onLogout={() => setLogoutDialogOpen(true)}
           onToggleTheme={toggleTheme}
           isLoggingOut={isLoggingOut}
           theme={theme}
@@ -46,6 +48,13 @@ function App() {
         <MessageList />
         <ChatComposer />
       </main>
+      {isLogoutDialogOpen && (
+        <LogoutDialog
+          isLoggingOut={isLoggingOut}
+          onCancel={() => setLogoutDialogOpen(false)}
+          onConfirm={handleLogout}
+        />
+      )}
     </div>
   )
 }

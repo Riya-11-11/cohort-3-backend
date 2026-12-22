@@ -334,7 +334,7 @@ describe('conversation sidebar integration', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Unable to create a conversation.',
     )
-    expect(composer).toHaveValue('Keep this draft')
+    expect(composer).toHaveValue('')
     expect(mockApiClient.post).toHaveBeenCalledTimes(1)
     expect(store.getState().conversations.conversations).toEqual([])
   })
@@ -357,7 +357,7 @@ describe('conversation sidebar integration', () => {
     await user.click(screen.getByRole('button', { name: 'Send message' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Message could not be saved.')
-    expect(composer).toHaveValue('Keep this draft too')
+    expect(composer).toHaveValue('')
     expect(mockApiClient.delete).toHaveBeenCalledWith('/conversations/conversation-new')
     expect(store.getState().conversations.conversations).toEqual([])
   })
@@ -642,7 +642,8 @@ describe('conversation sidebar integration', () => {
     await user.click(screen.getByRole('button', { name: 'Send message' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Message could not be saved.')
-    expect(composer).toHaveValue('Retry this message')
+    expect(composer).toHaveValue('')
+    expect(screen.queryByText('Thinking...')).not.toBeInTheDocument()
   })
 
   it('shows a sending state until the backend confirms persistence', async () => {
@@ -674,6 +675,12 @@ describe('conversation sidebar integration', () => {
     await user.click(screen.getByRole('button', { name: 'Send message' }))
 
     expect(screen.getByRole('button', { name: 'Sending message' })).toBeDisabled()
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('')
+    expect(screen.getByText('Save this message')).toBeVisible()
+    expect(screen.getByRole('status')).toHaveTextContent('Thinking...')
+    fireEvent.submit(screen.getByRole('textbox', { name: 'Message' }).closest('form'))
+    expect(mockApiClient.post).toHaveBeenCalledTimes(1)
+
     await act(async () => {
       resolveSend({
         data: {
@@ -684,11 +691,18 @@ describe('conversation sidebar integration', () => {
             content: 'Save this message',
             createdAt: new Date().toISOString(),
           },
+          assistantMessage: {
+            _id: 'assistant-message-1',
+            role: 'assistant',
+            content: 'Your message was saved.',
+            createdAt: new Date().toISOString(),
+          },
         },
       })
     })
 
-    expect(await screen.findByText('Save this message')).toBeVisible()
+    expect(await screen.findByText('Your message was saved.')).toBeVisible()
+    expect(screen.queryByText('Thinking...')).not.toBeInTheDocument()
   })
 
   it('shows an error when loading the selected conversation fails', async () => {

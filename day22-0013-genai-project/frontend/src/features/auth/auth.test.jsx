@@ -1,5 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Provider } from 'react-redux'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
@@ -284,6 +284,8 @@ describe('authentication integration', () => {
     await screen.findByRole('heading', { name: 'Select a conversation' })
     setStoredConversationId('user-1', 'conversation-1')
     await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Sign out?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Sign out' }))
 
     expect(await screen.findByRole('heading', { name: 'Sign in to Downboot' })).toBeVisible()
     expect(mockApiClient.post).toHaveBeenCalledWith('/auth/logout')
@@ -294,6 +296,35 @@ describe('authentication integration', () => {
     expect(getStoredConversationId('user-1')).toBeNull()
     expect(store.getState().conversations.conversations).toEqual([])
     expect(store.getState().conversations.selectedConversationId).toBeNull()
+  })
+
+  it('cancels logout with the dialog and supports keyboard dismissal', async () => {
+    const user = userEvent.setup()
+    mockApiClient.get.mockResolvedValueOnce({
+      data: {
+        success: true,
+        user: { id: 'user-1', name: 'Ada Lovelace', email: 'ada@example.com' },
+      },
+    })
+    renderApplication('/app')
+
+    await screen.findByRole('heading', { name: 'Select a conversation' })
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Sign out?' })
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(mockApiClient.post).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    await screen.findByRole('dialog', { name: 'Sign out?' })
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign out' })).toHaveFocus()
+    expect(mockApiClient.post).not.toHaveBeenCalled()
   })
 
   it('ignores a session restore that completes after logout', async () => {
